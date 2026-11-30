@@ -176,7 +176,7 @@ function menuResetPassword() {
 // ===================== HTTP =====================
 function doGet() {
   resetMemo_();
-  return json_({ ok: true, app: 'project-tracker', version: 44 });
+  return json_({ ok: true, app: 'project-tracker', version: 45 });
 }
 
 function doPost(e) {
@@ -4624,7 +4624,7 @@ function aiContext_(stage, t) {
   return ctx;
 }
 // ---------- Tahap Ide untuk Artikel TL industri (review & diskusi ide sebelum brief) ----------
-var IDEA_MAX_REVIEW = 5, IDEA_MAX_REPLY = 10, IDEA_MAX_ADMIN = 20;
+var IDEA_MAX_REVIEW = 8, IDEA_MAX_REPLY = 10, IDEA_MAX_ADMIN = 20;
 var IDEA_PT_LABEL = { fit: 'Kecocokan dengan industri', logic: 'Konsistensi alasan', unique: 'Pembeda', data: 'Data & regulasi', aio: 'Peluang AI Overview' };
 var IDEA_CASE_LABEL = { story: 'Kekuatan cerita', proof: 'Bukti hasil', fit: 'Relevansi industri', role: 'Peran LinovHR', publish: 'Kesiapan publikasi' };
 var IDEA_OPT_LABEL = { diagnose: 'Ketepatan diagnosis', intent: 'Kecocokan maksud pencarian', plan: 'Dampak rencana perubahan', gap: 'Celah kompetitor', aio: 'Peluang AI Overview' };

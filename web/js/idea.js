@@ -5,7 +5,7 @@
 // Brief baru bisa dibuat setelah ide final (atau dilewati admin). Semua data di task.idea, ditulis lewat server.
 // Bentuk task.idea: { form, reviews: [...], chat: [...], final, finalAt, finalBy, skipped, skippedBy }
 
-const IDEA_MAX_REVIEW = 5, IDEA_MAX_REPLY = 10;
+const IDEA_MAX_REVIEW = 8, IDEA_MAX_REPLY = 10;
 /** Pengaturan per jenis output: field form [kunci, label, petunjuk, baris], label kesimpulan & status poin, field wajib sebelum review. */
 const IDEA_KINDS = {
   tl: { out: 'Artikel TL industri', name: 'Ide artikel TL', need: ['problem', 'angle'],

@@ -385,7 +385,7 @@ function demoIdea(s, a, b, me, tOver) {
   }
   const ind = t.industry || 'industri ini';
   if (a === 'ideaReview') {
-    if (idea.reviews.length >= 5) throw new Error('Kuota review ide (5×) untuk task ini sudah habis.');
+    if (idea.reviews.length >= 8) throw new Error('Kuota review ide (8×) untuk task ini sudah habis.');
     const second = idea.reviews.length >= 1;
     if (isOpt) {
       idea.reviews.push({ at: now, by: me.username, model: 'claude-sonnet-5-5', verdict: second ? 'kuat' : 'pertajam',
