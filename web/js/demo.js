@@ -364,7 +364,7 @@ function demoIdea(s, a, b, me, tOver) {
   if (t.type !== 'Artikel' || !['Artikel TL industri', 'Studi kasus', 'Optimasi artikel'].includes(t.outKind)) throw new Error('Tahap ide hanya untuk task Artikel TL industri, Studi kasus, dan Optimasi artikel.');
   const isCase = t.outKind === 'Studi kasus', isOpt = t.outKind === 'Optimasi artikel';
   const idea = t.idea = Object.assign({ form: {}, reviews: [], chat: [] }, t.idea || {});
-  const clean = (f) => { const o = {}; (isOpt ? ['url', 'keyword', 'problem', 'competitor', 'plan', 'title'] : isCase ? ['client', 'scale', 'before', 'solution', 'result', 'permit', 'title'] : ['problem', 'reason', 'angle', 'reader', 'title', 'data']).forEach((k) => { o[k] = String((f || {})[k] || '').trim().slice(0, 1200); }); return o; };
+  const clean = (f) => { const o = {}; (isOpt ? ['url', 'keyword', 'problem', 'competitor', 'plan', 'title'] : isCase ? ['client', 'scale', 'before', 'solution', 'result', 'permit', 'title'] : ['problem', 'reason', 'angle', 'reader', 'title', 'data']).forEach((k) => { o[k] = String((f || {})[k] || '').trim().slice(0, k === 'data' ? 4000 : 2000); }); return o; };
   const now = new Date().toISOString();
   if (a === 'ideaSkip') { if (me.role !== 'admin') throw new Error('Hanya admin yang bisa melewati tahap ide.'); idea.skipped = true; idea.skippedBy = me.username; return { idea }; }
   if (a === 'ideaFinal' && b.undo) { if (me.role !== 'admin') throw new Error('Hanya admin yang bisa membuka lagi ide.'); idea.final = false; idea.skipped = false; return { idea }; }
@@ -467,7 +467,7 @@ function demoBank(s, a, b, me) {
   const mine = (d) => { if (!admin && d.author !== me.username) throw new Error('Hanya pengusul ide dan admin yang bisa mengubah ide ini.'); };
   const open = (d) => { if (!BANK_EDITABLE.includes(d.status)) throw new Error('Ide ini sudah ' + d.status.toLowerCase() + ', jadi tidak bisa diubah. Minta admin mengembalikannya untuk revisi.'); };
   const keys = (k) => k === 'opt' ? ['url', 'keyword', 'problem', 'competitor', 'plan', 'title'] : k === 'case' ? ['client', 'scale', 'before', 'solution', 'result', 'permit', 'title'] : ['problem', 'reason', 'angle', 'reader', 'title', 'data'];
-  const clean = (f, k) => { const o = {}; keys(k).forEach((x) => { o[x] = String((f || {})[x] || '').trim().slice(0, 1200); }); return o; };
+  const clean = (f, k) => { const o = {}; keys(k).forEach((x) => { o[x] = String((f || {})[x] || '').trim().slice(0, x === 'data' ? 4000 : 2000); }); return o; };
   if (a === 'ideaSave' || a === 'ideaReview' || a === 'ideaReply') {
     const d = get(b.ideaId); mine(d); open(d);
     const pseudo = { id: d.id, type: 'Artikel', outKind: BANK_KIND_OUT[d.kind], industry: d.industry, idea: d.idea };

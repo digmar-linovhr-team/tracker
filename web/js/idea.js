@@ -147,6 +147,10 @@ function ideaLinkLabel(url) {
   return (m[1] || url) + (name ? ' › ' + name : '');
 }
 
+/** Batas panjang isian ide. Data pendukung paling longgar karena sering berisi kutipan pasal dan link. Sama dengan Code.gs ideaClean_. */
+const IDEA_LIM_DATA = 4000, IDEA_LIM_LONG = 2000;
+function ideaLim(k) { return k === 'data' ? IDEA_LIM_DATA : IDEA_LIM_LONG; }
+function ideaCnt(v, k) { const n = String(v || '').length, m = ideaLim(k); return n >= m * 0.6 ? `${n.toLocaleString('id-ID')} / ${m.toLocaleString('id-ID')}` : ''; }
 /** HTML inti tahap ide. src: { key, kind, idea, locked, form(), head, industry, footer(rv, busy), wrapId? } */
 function ideaCoreHtml(src) {
   const K = IDEA_KINDS[src.kind], IDEA_FIELDS = K.fields, IDEA_VERDICT = K.verdict, IDEA_PT = K.pt;
@@ -157,8 +161,8 @@ function ideaCoreHtml(src) {
   const form = locked
     ? `<div class="idea-ro">${IDEA_FIELDS.filter(([k]) => f[k]).map(([k, l]) => `<div><span>${esc(l)}</span><p>${esc(f[k])}</p></div>`).join('') || '<p class="muted small">Ide belum diisi.</p>'}</div>`
     : `<div class="idea-form">${IDEA_FIELDS.map(([k, l, h, rows]) => `<label class="field"><span>${esc(l)}</span>
-        ${rows > 1 ? `<textarea data-idea="${k}" rows="${rows}" maxlength="1200">${esc(f[k] || '')}</textarea>` : `<textarea data-idea="${k}" data-oneline rows="1" maxlength="200">${esc(f[k] || '')}</textarea>`}
-        ${h ? `<small class="muted">${esc(h)}</small>` : ''}</label>`).join('')}
+        ${rows > 1 ? `<textarea data-idea="${k}" rows="${rows}" maxlength="${ideaLim(k)}">${esc(f[k] || '')}</textarea>` : `<textarea data-idea="${k}" data-oneline rows="1" maxlength="200">${esc(f[k] || '')}</textarea>`}
+        ${h || rows > 1 ? `<small class="muted idea-hint">${h ? `<span>${esc(h)}</span>` : '<span></span>'}${rows > 1 ? `<em class="idea-cnt ${String(f[k] || '').length >= ideaLim(k) * 0.9 ? 'near' : ''}" data-ideacnt="${k}">${ideaCnt(f[k], k)}</em>` : ''}</small>` : ''}</label>`).join('')}
         <div class="idea-act"><button class="btn" data-ideasave="${id}" ${busy ? 'disabled' : ''}>Simpan draf</button>
         <button class="btn primary" data-idearev="${id}" ${busy || nRev >= IDEA_MAX_REVIEW ? 'disabled' : ''}>${busy === 'review' ? 'Claude sedang membaca…' : nRev ? 'Cek lagi ke Claude' : 'Cek ke Claude'}</button></div></div>`;
   const pts = rv ? (rv.points || []).map((p) => { const st = IDEA_PT[p.status] || IDEA_PT.pertajam;
@@ -196,7 +200,7 @@ function ideaCoreHtml(src) {
 /** Tombol inti tahap ide: simpan draf, review, balas, pakai sudut. */
 function ideaCoreBind(root, src) {
   const K = IDEA_KINDS[src.kind], IDEA_VERDICT = K.verdict, key = src.key;
-  $$('[data-idea]', root).forEach((el) => el.oninput = () => { src.form()[el.dataset.idea] = el.value; });
+  $$('[data-idea]', root).forEach((el) => el.oninput = () => { src.form()[el.dataset.idea] = el.value; const c = $(`[data-ideacnt="${el.dataset.idea}"]`, root); if (c) { c.innerHTML = ideaCnt(el.value, el.dataset.idea); c.classList.toggle('near', el.value.length >= ideaLim(el.dataset.idea) * 0.9); } });
   const rep = $('[data-ideareply]', root); if (rep) rep.oninput = () => { IDEA.reply[key] = rep.value; };
   const ask = $('[data-ideaask]', root); if (ask) ask.oninput = () => { IDEA.reply['ask:' + key] = ask.value; };
   $$('[data-ideaquick]', root).forEach((b) => b.onclick = () => {

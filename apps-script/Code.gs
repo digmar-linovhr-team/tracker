@@ -176,7 +176,7 @@ function menuResetPassword() {
 // ===================== HTTP =====================
 function doGet() {
   resetMemo_();
-  return json_({ ok: true, app: 'project-tracker', version: 43 });
+  return json_({ ok: true, app: 'project-tracker', version: 44 });
 }
 
 function doPost(e) {
@@ -4663,7 +4663,7 @@ function ideaObj_(t) {
     skipped: !!i.skipped, skippedBy: i.skippedBy || '', fromBank: i.fromBank || '' };
 }
 function ideaClean_(f, kind) {
-  var o = {}; IDEA_FORM_KEYS[kind || 'tl'].forEach(function (k) { o[k] = String((f || {})[k] || '').trim().slice(0, ['title', 'reader', 'client', 'scale', 'permit', 'url', 'keyword'].indexOf(k) >= 0 ? 300 : 1200); });
+  var o = {}; IDEA_FORM_KEYS[kind || 'tl'].forEach(function (k) { o[k] = String((f || {})[k] || '').trim().slice(0, ['title', 'reader', 'client', 'scale', 'permit', 'url', 'keyword'].indexOf(k) >= 0 ? 300 : k === 'data' ? 4000 : 2000); });
   return o;
 }
 function ideaOpen_(t, idea) {
