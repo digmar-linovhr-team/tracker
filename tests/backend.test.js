@@ -1354,7 +1354,7 @@ if (process.env.FB_EMU) it('Bank Ide: usul → diskusi Claude → ajukan → kep
           usage: { input_tokens: 9000, output_tokens: 300, server_tool_use: { web_fetch_requests: 1, web_search_requests: 1 } }, stop_reason: 'end_turn' });
       }
       const out = /berdiskusi dengan ADMIN/.test(body.system) ? { reply: 'Data Anda masuk akal. Sikap: perlu revisi kecil.' } : /berdiskusi dengan writer/.test(body.system) ? { reply: 'Fokus ke garmen boleh, tapi sebut alasannya.' }
-        : { verdict: 'pertajam', summary: 'Arah benar, perlu data.', points: [{ key: 'fit', status: 'kuat', note: 'Khas pabrik.' }, { key: 'data', status: 'lemah', note: 'Belum ada data.' }],
+        : global.__rvNext || { verdict: 'pertajam', summary: 'Arah benar, perlu data.', points: [{ key: 'fit', status: 'kuat', note: 'Khas pabrik.' }, { key: 'data', status: 'lemah', note: 'Belum ada data.' }],
           alts: [{ title: 'Lembur sebagai masalah data', desc: 'Mulai dari sumber absensi.' }], questions: ['Berapa pabrik 3 shift?'], prompts: [] };
       return resp(200, { content: [{ type: 'text', text: JSON.stringify(out) }], usage: { input_tokens: 1200, output_tokens: 300 }, stop_reason: 'end_turn' });
     }
@@ -1371,6 +1371,16 @@ if (process.env.FB_EMU) it('Bank Ide: usul → diskusi Claude → ajukan → kep
   assert.throws(() => sandbox.bankSubmit_(ammar, { ideaId: id }), /Diskusikan ide dengan AI dulu/);
   r = sandbox.ideaReview_(ammar, { ideaId: id, form });
   assert.strictEqual(r.idea.reviews.length, 1); assert.strictEqual(r.item.status, 'Draft'); assert.strictEqual(sandbox.fsGet_('ideas/' + id).idea.reviews[0].verdict, 'pertajam');
+  assert.strictEqual(r.idea.reviews[0].points[1].need, 'wajib', 'aspek lemah selalu WAJIB'); assert.strictEqual(r.idea.reviews[0].n, 1);
+  // cek ke-2 dengan isi sama: Claude menurunkan "fit" -> dikunci tetap kuat; riwayat & kolom berubah dikirim ke Claude
+  global.__rvNext = { verdict: 'pertajam', summary: 'x', points: [{ key: 'fit', status: 'lemah', need: 'wajib', field: 'problem', note: 'Turun.', changed: '' }, { key: 'data', status: 'pertajam', need: 'opsional', field: 'data', note: 'Tambah tanggal cek.', changed: '' }], alts: [{ title: 'A', desc: 'B' }], questions: ['Q'], prompts: [] };
+  r = sandbox.ideaReview_(ammar, { ideaId: id, form });
+  delete global.__rvNext;
+  const rv2 = r.idea.reviews[1], sys2 = sent[sent.length - 1].system, msg2 = sent[sent.length - 1].messages[0].content;
+  assert.strictEqual(rv2.points[0].status, 'kuat'); assert.ok(rv2.points[0].locked, 'fit terkunci karena kolom Masalah tidak berubah');
+  assert.ok(rv2.ready && rv2.verdict === 'kuat', 'tidak ada lemah & WAJIB -> siap brief'); assert.strictEqual(rv2.tasks.length, 1);
+  assert.strictEqual(rv2.alts.length + rv2.questions.length, 0, 'sesudah cek pertama tidak ada sudut/pertanyaan baru');
+  assert.ok(/INI CEK KE-2/.test(sys2) && /RUANG LINGKUP/.test(sys2) && /CATATAN CEK SEBELUMNYA/.test(msg2) && /KOLOM YANG BERUBAH SEJAK CEK KE-1: tidak ada/.test(msg2));
   r = sandbox.ideaReply_(ammar, { ideaId: id, text: 'Fokus ke garmen saja?' });
   assert.strictEqual(r.idea.chat.length, 2);
   // ide kedua oleh Fahmi di industri yang sama: Claude membaca usulan Ammar
@@ -1401,7 +1411,7 @@ if (process.env.FB_EMU) it('Bank Ide: usul → diskusi Claude → ajukan → kep
   assert.throws(() => sandbox.bankUse_(adm, { ideaId: id, taskId: 'TBK0' }), /sudah dipakai di task lain/);
   assert.strictEqual(r.item.status, 'Dipakai'); assert.strictEqual(r.item.taskId, 'TBK1');
   const tk = sandbox.fsGet_('tasks/TBK1');
-  assert.strictEqual(tk.idea.final, true); assert.strictEqual(tk.idea.fromBank, id); assert.strictEqual(tk.idea.form.data, 'BPS 2025'); assert.strictEqual(tk.idea.reviews.length, 1);
+  assert.strictEqual(tk.idea.final, true); assert.strictEqual(tk.idea.fromBank, id); assert.strictEqual(tk.idea.form.data, 'BPS 2025'); assert.strictEqual(tk.idea.reviews.length, 2);
   assert.throws(() => sandbox.bankDecide_(adm, { ideaId: id, decision: 'reject', note: 'tidak jadi' }), /sudah dijadikan task/);
   // hapus: pengusul hanya draf miliknya
   assert.throws(() => sandbox.bankDelete_(ammar, { ideaId: id2 }), /draf milik Anda/);

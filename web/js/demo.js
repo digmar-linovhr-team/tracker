@@ -413,16 +413,22 @@ function demoIdea(s, a, b, me, tOver) {
         questions: ['Berapa angka sebelum dan sesudah memakai LinovHR untuk proses utama yang diceritakan?', 'Apa hambatan terbesar saat implementasi, dan bagaimana diatasi?', 'Bolehkah nama perusahaan dan kutipan HR ditampilkan?'] });
       return { idea };
     }
-    idea.reviews.push({ at: now, by: me.username, model: 'claude-sonnet-5-5', verdict: second ? 'kuat' : 'pertajam',
-      summary: second ? 'Sudut pandang sudah tajam dan khas ' + ind + '. Siap dijadikan brief.' : 'Masalahnya relevan untuk ' + ind + ', tapi sudut pandangnya masih mirip artikel kompetitor.',
-      points: [
-        { key: 'fit', label: 'Kecocokan dengan industri', status: 'kuat', note: 'Masalah yang diangkat memang dialami perusahaan ' + ind + ', bukan masalah HR umum.' },
-        { key: 'logic', label: 'Konsistensi alasan', status: 'kuat', note: 'Masalah, alasan, dan sudut pandang saling nyambung.' },
-        { key: 'unique', label: 'Pembeda', status: second ? 'kuat' : 'pertajam', note: second ? 'Sudut kalkulator/kerangka praktis belum dibahas kompetitor.' : 'Argumen serupa sudah dibahas 2 kompetitor. Tambahkan kerangka atau data yang belum ada.' },
-        { key: 'data', label: 'Data pendukung', status: idea.form.data ? 'pertajam' : 'lemah', note: idea.form.data ? 'Pastikan regulasi yang dikutip masih berlaku dan pasalnya tepat.' : 'Belum ada data. Cari regulasi sektor dan data BPS/asosiasi industri.' },
-        { key: 'aio', label: 'Peluang AI Overview', status: 'kuat', note: 'Bisa menjawab 2 prompt AIO untuk industri ini.' }],
-      alts: [{ title: 'Kerangka keputusan untuk HR ' + ind, desc: 'Tabel praktis yang mudah dikutip AI Overview.' }, { title: 'Biaya tersembunyi masalah ini di ' + ind, desc: 'Hubungkan dengan biaya, risiko, dan produktivitas.' }],
-      questions: ['Apakah ada contoh klien LinovHR di ' + ind + ' yang bisa dijadikan contoh singkat?', 'Data apa yang membuktikan masalah ini makin besar?'],
+    // Artikel TL: aturan reviewer yang sama dengan server (PTLogic.ideaTlSettle)
+    const n = idea.reviews.length + 1, prev = idea.reviews[n - 2], L = PTLogic;
+    const changed = prev ? L.ideaChanged(prev.form, idea.form) : null, hasData = /https?:\/\//.test(idea.form.data || '');
+    const raw = [
+      { key: 'fit', label: 'Kecocokan dengan industri', status: 'kuat', need: 'tidak', field: '', note: 'Masalah memakai istilah dan proses yang khas ' + ind + ', bukan masalah HR umum.' },
+      { key: 'logic', label: 'Konsistensi alasan', status: n >= 2 ? 'kuat' : 'pertajam', need: 'wajib', field: 'reader', note: n >= 2 ? 'Masalah, alasan, sudut pandang, dan pembaca membahas satu hal.' : 'Pembaca masih dua peran. Pilih satu pembaca utama, misalnya HR Manager ' + ind + '.' },
+      { key: 'unique', label: 'Pembeda', status: 'kuat', need: 'tidak', field: '', note: 'Sudutnya belum ada di daftar artikel internal untuk ' + ind + '.' },
+      { key: 'data', label: 'Data & regulasi', status: hasData ? 'pertajam' : 'lemah', need: hasData ? 'opsional' : 'wajib', field: 'data', note: hasData ? 'Tambahkan tanggal cek pada status aturan. Contoh: "berlaku, dicek 30 Nov 2026".' : 'Klaim utama belum punya sumber bertautan. Cantumkan minimal satu tautan resmi beserta nomor pasalnya.' },
+      { key: 'aio', label: 'Peluang AI Overview', status: 'kuat', need: 'tidak', field: '', note: 'Menjawab langsung satu prompt AI Overview utama untuk industri ini.' }];
+    const set = L.ideaTlSettle({ points: raw, prev, changed, n, verdict: 'pertajam' });
+    idea.reviews.push({ at: now, by: me.username, model: 'claude-sonnet-5-5', n, verdict: set.verdict, ready: set.ready, forced: set.forced, tasks: set.tasks, points: set.points,
+      form: JSON.parse(JSON.stringify(idea.form)),
+      summary: set.forced ? 'Siap dibuatkan brief: sudah lewat cek ke-4 dan tidak ada aspek lemah. Catatan yang tersisa jadi daftar tugas saat menulis.'
+        : set.ready ? 'Ide sudah layak dibuatkan brief. Catatan opsional bisa ditangani saat menulis.' : 'Arahnya benar untuk ' + ind + '. Selesaikan catatan WAJIB dulu sebelum brief dibuat.',
+      alts: n === 1 ? [{ title: 'Kerangka keputusan untuk HR ' + ind, desc: 'Tabel praktis yang mudah dikutip AI Overview.' }] : [],
+      questions: n === 1 ? ['Klaim mana yang paling perlu dibatasi supaya tetap bisa dibuktikan?'] : [],
       prompts: ['Software HR untuk perusahaan ' + ind.toLowerCase() + ' apa?'] });
     return { idea };
   }

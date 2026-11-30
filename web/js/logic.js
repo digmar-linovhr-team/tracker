@@ -372,7 +372,43 @@
     Object.keys(out).forEach(function (k) { var w = out[k]; w.level = w.active >= WORKLOAD_FULL ? 'full' : w.active <= WORKLOAD_LIGHT ? 'light' : 'normal'; });
     return out;
   }
+  /* ---------- Reviewer ide Artikel TL: aturan konsistensi antar-cek ----------
+   * Aspek yang sudah "kuat" tetap kuat selama kolom terkait tidak berubah. Lemah selalu WAJIB.
+   * Status keseluruhan: kuat bila tidak ada lemah & tidak ada WAJIB. Mulai cek ke-5 (sesudah cek ke-4),
+   * tanpa aspek lemah = "Siap dibuatkan brief" dan sisa catatan jadi daftar tugas writer. */
+  var IDEA_TL_KEYS = ['problem', 'reason', 'angle', 'reader', 'title', 'data'];
+  var IDEA_TL_FIELDS = { fit: ['problem'], logic: ['problem', 'reason', 'angle', 'reader'], unique: ['angle', 'title'], data: ['data', 'reason'], aio: ['angle', 'title', 'problem'] };
+  var IDEA_TL_READY_AT = 5;
+  function ideaChanged(prevForm, form) {
+    if (!prevForm) return null;
+    return IDEA_TL_KEYS.filter(function (k) { return String(prevForm[k] || '').trim() !== String((form || {})[k] || '').trim(); });
+  }
+  function ideaTlSettle(o) {
+    var prevPts = {};
+    ((o.prev && o.prev.points) || []).forEach(function (p) { prevPts[p.key] = p; });
+    var changed = o.changed;
+    var pts = (o.points || []).filter(function (p) { return IDEA_TL_FIELDS[p.key]; }).map(function (p) {
+      var q = { key: p.key, label: p.label, status: p.status, note: p.note || '', need: p.need, field: IDEA_TL_KEYS.indexOf(p.field) >= 0 ? p.field : '', changed: p.changed || '' };
+      var pp = prevPts[p.key];
+      if (pp && pp.status === 'kuat' && changed && !IDEA_TL_FIELDS[p.key].some(function (k) { return changed.indexOf(k) >= 0; })) {
+        q.status = 'kuat'; q.note = pp.note || q.note; q.field = ''; q.changed = ''; q.locked = true;
+      }
+      if (q.status === 'kuat') q.need = 'tidak';
+      else if (q.status === 'lemah') q.need = 'wajib';
+      else if (q.need !== 'wajib') q.need = 'opsional';
+      if (!(pp && pp.status === 'kuat' && q.status !== 'kuat')) q.changed = '';
+      return q;
+    });
+    var lemah = pts.some(function (p) { return p.status === 'lemah'; });
+    var wajib = pts.some(function (p) { return p.need === 'wajib'; });
+    var ready = !lemah && (!wajib || (o.n || 0) >= IDEA_TL_READY_AT);
+    var verdict = ready ? 'kuat' : lemah ? (o.verdict === 'ganti' ? 'ganti' : 'pertajam') : 'pertajam';
+    var tasks = pts.filter(function (p) { return p.need === 'opsional' || (ready && p.need === 'wajib'); })
+      .map(function (p) { return { key: p.key, label: p.label, field: p.field, note: p.note }; });
+    return { points: pts, verdict: verdict, ready: ready, forced: ready && wajib, tasks: tasks };
+  }
   return {
+    IDEA_TL_FIELDS: IDEA_TL_FIELDS, IDEA_TL_READY_AT: IDEA_TL_READY_AT, ideaChanged: ideaChanged, ideaTlSettle: ideaTlSettle,
     WORK: WORK, GRACE_MS: GRACE_MS, STAGES: STAGES, REVIEW_STAGES: REVIEW_STAGES, STAGE_STATUS: STAGE_STATUS,
     isArticle: isArticle, isRequest: isRequest, members: members, isOn: isOn, requestKpi: requestKpi, evaluateRequest: evaluateRequest, requestSummary: requestSummary, stageOf: stageOf, workMs: workMs, stageLog: stageLog, articleKpi: articleKpi, humanWork: humanWork,
     DEFAULT_START: DEFAULT_START, DEFAULT_END: DEFAULT_END, OVERPERFORM_RATIO: OVERPERFORM_RATIO,

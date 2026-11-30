@@ -152,4 +152,29 @@ it('cuti/izin: deadline mundur sebanyak hari kerja cuti di rentang task', () => 
   L.applyLeaves([task], []); assert.strictEqual(task.leaveDays, undefined);
 });
 
+it('reviewer ide TL: aspek kuat terkunci, lemah = WAJIB, siap brief sesudah cek ke-4', () => {
+  const P = (key, status, need, field) => ({ key, label: key, status, need, field: field || '', note: key + ' ' + status });
+  const form1 = { problem: 'a', reason: 'b', angle: 'c', reader: 'd', title: 'e', data: 'f' };
+  const prev = { form: form1, points: [P('fit', 'kuat', 'tidak'), P('logic', 'kuat', 'tidak'), P('unique', 'pertajam', 'wajib', 'angle'), P('data', 'kuat', 'tidak'), P('aio', 'kuat', 'tidak')] };
+  // hanya kolom data yang berubah: fit/logic/aio tetap kuat walau model menurunkannya; data boleh turun
+  const ch = L.ideaChanged(form1, Object.assign({}, form1, { data: 'g' }));
+  assert.deepStrictEqual(ch, ['data']);
+  let r = L.ideaTlSettle({ n: 2, prev, changed: ch, verdict: 'pertajam', points: [P('fit', 'pertajam', 'opsional', 'problem'), P('logic', 'lemah', 'opsional'), P('unique', 'pertajam', 'wajib', 'angle'), P('data', 'pertajam', 'opsional', 'data'), P('aio', 'kuat', 'tidak')] });
+  assert.strictEqual(r.points[0].status, 'kuat'); assert.ok(r.points[0].locked);
+  assert.strictEqual(r.points[1].status, 'kuat', 'logic tidak boleh turun: kolomnya tidak berubah');
+  assert.strictEqual(r.points[3].status, 'pertajam'); assert.strictEqual(r.points[3].need, 'opsional');
+  assert.strictEqual(r.verdict, 'pertajam'); assert.strictEqual(r.ready, false, 'masih ada WAJIB');
+  // tanpa WAJIB & tanpa lemah = kuat + siap
+  r = L.ideaTlSettle({ n: 2, prev: null, changed: null, verdict: 'pertajam', points: [P('fit', 'kuat', 'tidak'), P('data', 'pertajam', 'opsional', 'data')] });
+  assert.strictEqual(r.verdict, 'kuat'); assert.ok(r.ready); assert.strictEqual(r.tasks.length, 1);
+  // lemah selalu WAJIB, dan tetap menahan walau sudah cek ke-5
+  r = L.ideaTlSettle({ n: 5, prev: null, changed: null, verdict: 'pertajam', points: [P('data', 'lemah', 'opsional', 'data')] });
+  assert.strictEqual(r.points[0].need, 'wajib'); assert.strictEqual(r.ready, false);
+  // sesudah cek ke-4: WAJIB tanpa lemah -> siap, sisa catatan jadi tugas
+  r = L.ideaTlSettle({ n: 5, prev: null, changed: null, verdict: 'pertajam', points: [P('unique', 'pertajam', 'wajib', 'angle'), P('aio', 'pertajam', 'opsional')] });
+  assert.ok(r.ready && r.forced); assert.strictEqual(r.verdict, 'kuat'); assert.strictEqual(r.tasks.length, 2);
+  r = L.ideaTlSettle({ n: 4, prev: null, changed: null, verdict: 'pertajam', points: [P('unique', 'pertajam', 'wajib', 'angle')] });
+  assert.strictEqual(r.ready, false, 'cek ke-4 belum dipaksa siap');
+});
+
 console.log(`\n${pass} uji lulus`);

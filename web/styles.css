@@ -1,5 +1,5 @@
 :root {
-  --pt-css: "2.47.3"; /* harus sama dengan CSS_VERSION di js/app.js */
+  --pt-css: "2.48.0"; /* harus sama dengan CSS_VERSION di js/app.js */
   color-scheme: light;
   --bg: #f5f7f9;
   --surface: #ffffff;
@@ -2043,7 +2043,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   .isrc-row > .btn, .isrc-row > .isrc-in { grid-column: 2; justify-self: start; }
 }
 
-/* v2.47.3 · teks ide tidak tenggelam */
+/* v2.48.0 · teks ide tidak tenggelam */
 textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-height: 1.45; }
 .idea-form textarea { line-height: 1.5; }
 .idea-verdict { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -2052,3 +2052,11 @@ textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-hei
 .idea-hint { display: flex; justify-content: space-between; gap: 12px; }
 .idea-cnt { font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .idea-cnt.near { color: var(--warn); font-weight: 600; }
+
+/* v2.48 · reviewer ide TL: WAJIB/OPSIONAL, kolom, daftar tugas */
+.idea-pt b .chip + .chip { margin-left: 4px; }
+.idea-pt .chip.bad { font-weight: 700; letter-spacing: .03em; }
+.idea-pt-f { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin: 2px 0 -2px; }
+.idea-pt-lock { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.idea-pt.opt { opacity: .92; }
+.idea-tasks li b { font-weight: 600; }

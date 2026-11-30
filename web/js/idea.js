@@ -165,12 +165,19 @@ function ideaCoreHtml(src) {
         ${h || rows > 1 ? `<small class="muted idea-hint">${h ? `<span>${esc(h)}</span>` : '<span></span>'}${rows > 1 ? `<em class="idea-cnt ${String(f[k] || '').length >= ideaLim(k) * 0.9 ? 'near' : ''}" data-ideacnt="${k}">${ideaCnt(f[k], k)}</em>` : ''}</small>` : ''}</label>`).join('')}
         <div class="idea-act"><button class="btn" data-ideasave="${id}" ${busy ? 'disabled' : ''}>Simpan draf</button>
         <button class="btn primary" data-idearev="${id}" ${busy || nRev >= IDEA_MAX_REVIEW ? 'disabled' : ''}>${busy === 'review' ? 'Claude sedang membaca…' : nRev ? 'Cek lagi ke Claude' : 'Cek ke Claude'}</button></div></div>`;
+  const fLabel = (k) => ((IDEA_FIELDS.find((x) => x[0] === k) || [])[1]) || '';
   const pts = rv ? (rv.points || []).map((p) => { const st = IDEA_PT[p.status] || IDEA_PT.pertajam;
-    return `<div class="idea-pt ${st[1]}"><b>${esc(p.label)} <span class="chip ${st[1]}">${esc(st[0])}</span></b><p>${esc(p.note)}</p></div>`; }).join('') : '';
+    const need = p.status === 'kuat' || !p.need || p.need === 'tidak' ? '' : rv.ready ? '<span class="chip">Tugas saat menulis</span>' : p.need === 'wajib' ? '<span class="chip bad">WAJIB</span>' : '<span class="chip">OPSIONAL</span>';
+    return `<div class="idea-pt ${st[1]} ${p.need === 'opsional' || rv.ready ? 'opt' : ''}"><b>${esc(p.label)} <span class="chip ${st[1]}">${esc(st[0])}</span>${need}</b>
+      ${p.field && p.status !== 'kuat' ? `<small class="idea-pt-f">Kolom: ${esc(fLabel(p.field))}</small>` : ''}<p>${esc(p.note)}</p>
+      ${p.locked ? '<small class="idea-pt-lock">Tetap Kuat karena kolom terkait tidak berubah sejak cek sebelumnya.</small>' : ''}
+      ${p.changed ? `<small class="idea-pt-lock">Turun dari Kuat karena: ${esc(p.changed)}</small>` : ''}</div>`; }).join('') : '';
+  const vLabel = (v) => v && v.ready && src.kind === 'tl' ? ['Siap dibuatkan brief', 'good'] : (IDEA_VERDICT[v.verdict] || IDEA_VERDICT.pertajam);
+  const tasks = rv && rv.ready && (rv.tasks || []).length ? `<div class="idea-sh">Daftar tugas writer saat menulis</div><ul class="idea-q idea-tasks">${rv.tasks.map((x) => `<li><b>${esc(x.label)}${x.field ? ` · ${esc(fLabel(x.field))}` : ''}:</b> ${esc(x.note)}</li>`).join('')}</ul>` : '';
   const alts = rv ? (rv.alts || []).map((a, i) => `<div class="idea-alt"><div><b>${esc(a.title)}</b><p>${esc(a.desc)}</p></div>${locked ? '' : `<button class="btn sm" data-ideaalt="${i}">Pakai sudut ini</button>`}</div>`).join('') : '';
   const review = rv ? `<div class="idea-rv">
-      <div class="idea-verdict ${(IDEA_VERDICT[rv.verdict] || IDEA_VERDICT.pertajam)[1]}"><b>${esc((IDEA_VERDICT[rv.verdict] || IDEA_VERDICT.pertajam)[0])}</b><span>${esc(rv.summary || '')}</span></div>
-      <div class="idea-sh">Catatan Claude <span class="muted">· cek ke-${nRev} dari ${IDEA_MAX_REVIEW} · ${esc(cmWhen(rv.at))}</span></div>${pts}
+      <div class="idea-verdict ${vLabel(rv)[1]}"><b>${esc(vLabel(rv)[0])}</b><span>${esc(rv.summary || '')}</span></div>
+      <div class="idea-sh">Catatan Claude <span class="muted">· cek ke-${nRev} dari ${IDEA_MAX_REVIEW} · ${esc(cmWhen(rv.at))}</span></div>${pts}${tasks}
       ${alts ? `<div class="idea-sh">Pilihan sudut lain</div>${alts}` : ''}
       ${(rv.questions || []).length ? `<div class="idea-sh">${esc(K.qTitle)}</div><ul class="idea-q">${rv.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
       ${(rv.prompts || []).length ? `<div class="idea-sh">Pertanyaan di AI Overview yang bisa dijawab artikel ini</div><ul class="idea-q">${rv.prompts.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
@@ -184,11 +191,11 @@ function ideaCoreHtml(src) {
       <button class="btn primary" data-ideaasksend="${id}" ${busy || nAsk >= 20 ? 'disabled' : ''}>${busy === 'ask' ? 'Claude membuka sumber & menimbang…' : 'Kirim'}</button></div>
       <div class="idea-quota muted small">Sisa ${20 - nAsk} pesan</div></div>` : '';
   // ringkasan Claude di atas (untuk admin yang menilai ide)
-  const top = rv && src.summaryTop ? (() => { const V = IDEA_VERDICT[rv.verdict] || IDEA_VERDICT.pertajam, pp = rv.points || [];
-    const weak = pp.filter((p) => p.status !== 'kuat');
+  const top = rv && src.summaryTop ? (() => { const V = vLabel(rv), pp = rv.points || [];
+    const weak = pp.filter((p) => p.status !== 'kuat').sort((a, b) => (b.need === 'wajib') - (a.need === 'wajib'));
     return `<div class="idea-top ${V[1]}"><div class="idea-top-h"><b>Penilaian Claude: ${esc(V[0])}</b><span class="muted small">cek ke-${nRev} · ${esc(cmWhen(rv.at))}${chat.length ? ` · ${chat.filter((c) => c.role !== 'ai').length} pesan diskusi` : ''}</span></div>
       <p>${esc(rv.summary || '')}</p>
-      ${weak.length ? `<ul>${weak.slice(0, 3).map((p) => `<li><b>${esc(p.label)}:</b> ${esc(p.note)}</li>`).join('')}</ul>` : ''}
+      ${weak.length ? `<ul>${weak.slice(0, 3).map((p) => `<li><b>${esc(p.label)}${p.need === 'wajib' && !rv.ready ? ' (wajib)' : ''}:</b> ${esc(p.note)}</li>`).join('')}</ul>` : ''}
       <div class="idea-top-a">${chat.length ? `<button type="button" class="linkbtn small" data-ideajump="${id}-chat">Lihat diskusi</button>` : ''}${src.adminAsk ? `<button type="button" class="btn sm" data-ideajump="${id}-ask">Tanggapi Claude</button>` : ''}</div></div>`; })() : '';
   const replyBox = rv && !locked ? `${ideaQuickHtml('reply')}<div class="idea-reply"><textarea data-ideareply rows="3" maxlength="800" placeholder="Balas atau tanya ke Claude">${esc(IDEA.reply[src.key] || '')}</textarea>
       <button class="btn" data-ideasend="${id}" ${busy || nRep >= IDEA_MAX_REPLY ? 'disabled' : ''}>${busy === 'reply' ? 'Menunggu…' : 'Kirim'}</button></div>
@@ -229,7 +236,7 @@ function ideaCoreBind(root, src) {
     const f = form();
     const miss = K.need.filter((k) => String(f[k] || '').trim().length < 20).map((k) => (K.fields.find((x) => x[0] === k) || [k, k])[1].split(' — ')[0].toLowerCase());
     if (miss.length) { toast('Kolom ' + miss.join(' dan ') + ' masih terlalu pendek (minimal 20 karakter).', true); return; }
-    run('review', 'ideaReview', { form: f }, (r) => r && r.idea ? `Hasil cek Claude: ${(IDEA_VERDICT[r.idea.reviews[r.idea.reviews.length - 1].verdict] || ['–'])[0]}` : '');
+    run('review', 'ideaReview', { form: f }, (r) => { const x = r && r.idea && r.idea.reviews[r.idea.reviews.length - 1]; return x ? `Hasil cek Claude: ${x.ready && src.kind === 'tl' ? 'Siap dibuatkan brief' : (IDEA_VERDICT[x.verdict] || ['–'])[0]}` : ''; });
   });
   $$('[data-ideasend]', root).forEach((b) => b.onclick = async () => {
     const text = String(IDEA.reply[key] || '').trim();
