@@ -52,10 +52,13 @@ function viewIdeas() {
   loadBank().then((changed) => { if (changed && S.view === 'ideas' && !$('#modal-root .modal')) go('ideas'); });
   if (!(S.all && S.all.users) && !teamData()) loadTeam().then((ok) => { if (ok && S.view === 'ideas') softRender(); });
   const admin = S.user.role === 'admin', me = S.user.username;
-  const f = S.bkf = S.bkf || { kind: '', status: admin ? 'Diajukan' : '', mine: !admin, ind: '', q: '' };
+  // bawaan: semua ide TL & studi kasus yang sudah selesai (disetujui atau sudah dipakai jadi task), dari semua penulis
+  const f = S.bkf = S.bkf || { kind: 'tlcase', status: 'selesai', mine: false, ind: '', q: '' };
+  const kindOk = (d) => !f.kind || (f.kind === 'tlcase' ? d.kind === 'tl' || d.kind === 'case' : d.kind === f.kind);
+  const statusOk = (d) => !f.status || (f.status === 'selesai' ? d.status === 'Disetujui' || d.status === 'Dipakai' : d.status === f.status);
   const all = S.bank.slice().sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)));
   const q = f.q.trim().toLowerCase();
-  const list = all.filter((d) => (!f.kind || d.kind === f.kind) && (!f.status || d.status === f.status) && (!f.mine || d.author === me) && (!f.ind || d.industry === f.ind)
+  const list = all.filter((d) => kindOk(d) && statusOk(d) && (!f.mine || d.author === me) && (!f.ind || d.industry === f.ind)
     && (!q || [bankTitleOf(d), d.industry, d.authorName, JSON.stringify((d.idea || {}).form || {})].join(' ').toLowerCase().includes(q)));
   const count = (fn) => all.filter(fn).length;
   const ok = (d) => d.status === 'Disetujui' || d.status === 'Dipakai';
@@ -105,9 +108,9 @@ function viewIdeas() {
     </div>
     <div class="toolbar">
       <input type="search" id="bk-q" placeholder="Cari judul atau nama" value="${esc(f.q)}" aria-label="Cari ide">
-      <div class="seg" id="bk-kind">${[['', 'Semua']].concat(BANK_KINDS.map((k) => [k[0], k[2]])).map(([k, l]) => `<button data-k="${k}" class="${f.kind === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
+      <div class="seg" id="bk-kind">${[['tlcase', 'TL & studi kasus']].concat(BANK_KINDS.map((k) => [k[0], k[2]]), [['', 'Semua']]).map(([k, l]) => `<button data-k="${k}" class="${f.kind === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
       ${msTrigger({ id: 'bk-status', single: true, icon: 'status', on: !!f.status, title: 'Status ide', selected: f.status,
-        items: [{ value: '', label: 'Semua status' }].concat(BANK_STATUSES.map((s) => ({ value: s, label: s }))), onApply: (v) => { f.status = v; go('ideas'); } })}
+        items: [{ value: 'selesai', label: 'Selesai (disetujui & dipakai)' }, { value: '', label: 'Semua status' }].concat(BANK_STATUSES.map((s) => ({ value: s, label: s }))), onApply: (v) => { f.status = v; go('ideas'); } })}
       <button class="btn sm ${f.mine ? 'on' : ''}" id="bk-mine" aria-pressed="${f.mine}">Ide saya</button>
       ${f.ind ? `<button class="btn sm on" id="bk-indx" title="Hapus saring industri">${esc(f.ind)} ×</button>` : ''}
     </div>
