@@ -110,7 +110,7 @@ function viewIdeas() {
       <input type="search" id="bk-q" placeholder="Cari judul atau nama" value="${esc(f.q)}" aria-label="Cari ide">
       <div class="seg" id="bk-kind">${[['tlcase', 'TL & studi kasus']].concat(BANK_KINDS.map((k) => [k[0], k[2]]), [['', 'Semua']]).map(([k, l]) => `<button data-k="${k}" class="${f.kind === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
       ${msTrigger({ id: 'bk-status', single: true, icon: 'status', on: !!f.status, title: 'Status ide', selected: f.status,
-        items: [{ value: 'selesai', label: 'Selesai (disetujui & dipakai)' }, { value: '', label: 'Semua status' }].concat(BANK_STATUSES.map((s) => ({ value: s, label: s }))), onApply: (v) => { f.status = v; go('ideas'); } })}
+        items: [{ value: 'selesai', label: 'Selesai' }, { value: '', label: 'Semua status' }].concat(BANK_STATUSES.map((s) => ({ value: s, label: s }))), onApply: (v) => { f.status = v; go('ideas'); } })}
       <button class="btn sm ${f.mine ? 'on' : ''}" id="bk-mine" aria-pressed="${f.mine}">Ide saya</button>
       ${f.ind ? `<button class="btn sm on" id="bk-indx" title="Hapus saring industri">${esc(f.ind)} ×</button>` : ''}
     </div>
