@@ -108,7 +108,8 @@ function dpRefresh() {
   const t = dpTaskOf(DP.route.id), top = $('#dp-task');
   if (!t || !top) return dpTaskView();
   const scroll = $('#dp-body').scrollTop;
-  top.innerHTML = dpTaskTop(t); dpBindTop(t);
+  top.innerHTML = dpTaskTop(t); dpBindTop(t); dpApplyTab(t);
+  const an = $('#dpt-actn'), cn = $('#dp-cmn'); if (an && cn && cn.textContent) { an.textContent = cn.textContent; an.hidden = false; }
   $('#dp-body').scrollTop = scroll;
   if (CM && CM.panel && CM.taskId === t.id) dpLoadComments(t.id);
 }
@@ -147,11 +148,14 @@ function dpTaskView() {
       <div class="cm-input"><textarea id="cm-text" rows="1" maxlength="2000" placeholder="Tulis komentar… ketik @ untuk menyebut"></textarea><div class="cm-pop hidden" id="cm-pop" role="listbox"></div></div>
       <button class="btn primary" id="cm-send" type="submit">Kirim</button></form>`;
   const body = `<div id="dp-task">${dpTaskTop(t)}</div>
-    <section class="dp-sec"><h3>Linimasa</h3><ul class="dp-tl" id="dp-tl"><li class="muted">Memuat…</li></ul></section>
-    <section class="dp-sec" id="dp-cm"><h3>Komentar <span class="n" id="dp-cmn"></span></h3><div class="cm-thread dp-thread" id="cm-thread"><div class="loading">Memuat komentar…</div></div></section>`;
+    <div class="dpt-pane" data-pane="act">
+    <section class="dp-sec" id="dp-cm"><h3>Komentar <span class="n" id="dp-cmn"></span></h3><div class="cm-thread dp-thread" id="cm-thread"><div class="loading">Memuat komentar…</div></div></section>
+    <section class="dp-sec"><h3>Linimasa</h3><ul class="dp-tl" id="dp-tl"><li class="muted">Memuat…</li></ul></section></div>`;
   const root = dpShell(body, foot);
   DP.open = true;
+  if (DP.focus === 'comments') DP.tabs[t.id] = 'act';
   dpBindTop(t);
+  dpApplyTab(t);
   CM = { taskId: t.id, data: null, mentions: new Set(), task: t, panel: true };
   cmBindCompose();
   const ta = $('#cm-text');
@@ -196,6 +200,8 @@ function dpTaskTop(t) {
       <div><span class="k">Project</span><span class="v">${t.code ? `<button type="button" class="dp-plink" data-dpproj="${esc(t.code)}"><span class="chip code">${esc(t.code)}</span> ${esc(proj ? proj.project : projectName(t.code) || '')}</button>` : '<span class="muted">Tanpa project</span>'}</span></div>
     </div>
     <div class="dp-act">${dpActions(t)}</div>
+    ${dpTabsHtml(t)}
+    <div class="dpt-pane" data-pane="sum">
     ${t.notes ? `<section class="dp-sec"><h3>Catatan</h3><div class="dp-notes">${esc(t.notes)}</div></section>` : ''}
     <section class="dp-sec"><h3>Hasil kerja ${list.length ? `<span class="n">${list.length}</span>` : ''}</h3>
       ${note ? `<div class="dp-rnote">${esc(note)}</div>` : ''}
@@ -203,8 +209,80 @@ function dpTaskTop(t) {
       ${canEditResults(t) ? `<button type="button" class="btn sm ghost" data-res="${esc(t.id)}">${list.length || note ? 'Ubah hasil kerja' : '+ Tambah hasil kerja'}</button>` : ''}
     </section>
     ${brief ? `<section class="dp-sec"><h3>${brief.type === 'Request' ? 'Request' : 'Brief'}</h3><div class="dp-brief">${briefChips(t, true)}</div></section>` : ''}
-    ${typeof ideaSection === 'function' ? ideaSection(t) : ''}
-    ${typeof aiSection === 'function' ? aiSection(t) : ''}`;
+    ${dpAiStatusHtml(t)}
+    </div>
+    <div class="dpt-pane" data-pane="idea">${dpIdeaPane(t)}</div>
+    <div class="dpt-pane" data-pane="ai">${typeof aiSection === 'function' ? aiSection(t) : ''}</div>`;
+}
+
+/* ---------- Tab panel task: Ringkasan · Ide · Penilaian Claude · Aktivitas ----------
+   Tab hanya muncul untuk task yang punya tahap ide atau penilaian Claude. Tab awal mengikuti tahap task. */
+DP.tabs = DP.tabs || {};
+function dpHasTabs(t) { return !!((typeof ideaSection === 'function' && ideaSection(t)) || (typeof aiSection === 'function' && aiSection(t))); }
+function dpDefaultTab(t) {
+  if (DP.focus === 'comments') return 'act';
+  if (L.isDone(t)) return 'sum';
+  const hasIdea = typeof ideaApplies === 'function' && ideaApplies(t);
+  if (hasIdea && !(t.idea && t.idea.final)) return 'idea';
+  if (typeof aiSection === 'function' && aiSection(t)) return 'ai';
+  return 'sum';
+}
+function dpTab(t) {
+  const tab = DP.tabs[t.id] || dpDefaultTab(t);
+  if (tab === 'idea' && !dpIdeaPane(t)) return 'sum';
+  if (tab === 'ai' && !(typeof aiSection === 'function' && aiSection(t))) return 'sum';
+  return tab;
+}
+function dpTabsHtml(t) {
+  if (!dpHasTabs(t)) return '';
+  const on = dpTab(t), list = [['sum', 'Ringkasan', '']];
+  if (dpIdeaPane(t)) {
+    const i = t.idea || {}, n = (i.reviews || []).length;
+    list.push(['idea', 'Ide', i.final ? '<span class="b good">Final</span>' : i.skipped ? '<span class="b">Dilewati</span>' : n ? `<span class="b warn">cek ${n}×</span>` : '<span class="b">Belum</span>']);
+  }
+  if (typeof aiSection === 'function' && aiSection(t)) {
+    const rv = t[aiField(aiStageNow(t))] || t.aiLive || t.aiDraft || t.aiBrief;
+    list.push(['ai', 'Penilaian<span class="dpt-long"> Claude</span>', rv ? `<span class="b ${rv.pass ? 'good' : 'warn'}">${rv.score}</span>` : '']);
+  }
+  list.push(['act', 'Aktivitas', '<span class="b" id="dpt-actn" hidden></span>']);
+  return `<div class="dpt" role="tablist">${list.map(([k, l, b]) => `<button type="button" role="tab" class="${k === on ? 'on' : ''}" aria-selected="${k === on}" data-dptab="${k}">${l}${b}</button>`).join('')}</div>`;
+}
+/** Tampilkan pane tab yang aktif; semua pane tetap ada di DOM supaya pengikat tombol & komentar tetap jalan. */
+function dpApplyTab(t) {
+  const body = $('#dp-body'); if (!body) return;
+  const tabbed = dpHasTabs(t), on = tabbed ? dpTab(t) : '';
+  body.classList.toggle('dpt-on', tabbed);
+  $$('.dpt-pane', body).forEach((p) => p.classList.toggle('on', !tabbed || p.dataset.pane === on));
+  $$('[data-dptab]', body).forEach((b) => { b.classList.toggle('on', b.dataset.dptab === on); b.setAttribute('aria-selected', b.dataset.dptab === on); });
+}
+function dpSetTab(t, k) {
+  DP.tabs[t.id] = k; dpApplyTab(t);
+  const bar = $('.dpt'), body = $('#dp-body');
+  if (bar && body && body.scrollTop > bar.offsetTop) body.scrollTop = bar.offsetTop - 4;
+}
+function dpAiStatusHtml(t) {
+  if (!dpHasTabs(t) || typeof aiSection !== 'function' || !aiSection(t)) return '';
+  const st = aiStageNow(t), rv = t[aiField(st)];
+  const line = rv ? `<b>${esc(aiName(st))} ${rv.score}</b> · ${rv.pass ? 'lulus' : 'belum lulus ambang ' + rv.passMark}` : `<b>${esc(aiName(st))}</b> · belum diperiksa`;
+  return `<section class="dp-sec"><h3>Penilaian Claude</h3><button type="button" class="dpt-fold" data-dptab="ai"><span>${line}</span><span class="go">Buka penilaian</span></button></section>`;
+}
+/** Ide yang sudah final cukup tampil ringkas; isi lengkap dilipat. Ide yang belum final tampil penuh. */
+function dpIdeaPane(t) {
+  if (typeof ideaSection !== 'function') return '';
+  const full = ideaSection(t); if (!full) return '';
+  const i = t.idea || {};
+  if (!i.final) return full;
+  const src = ideaTaskSrc(t), K = IDEA_KINDS[src.kind], f = i.form || {}, rv = (i.reviews || []).slice(-1)[0];
+  const pick = { tl: ['title', 'angle', 'reader'], case: ['title', 'client', 'scale', 'result'], opt: ['title', 'url', 'keyword', 'plan'] }[src.kind] || ['title'];
+  const lbl = (k) => ((K.fields.find((x) => x[0] === k) || [])[1]) || k;
+  const cut = (v) => { v = String(v || '').trim(); return v.length > 260 ? v.slice(0, 257) + '…' : v; };
+  const rows = pick.filter((k) => String(f[k] || '').trim()).map((k) => `<dt>${esc(lbl(k))}</dt><dd>${esc(cut(f[k]))}</dd>`).join('') + (t.industry && src.kind !== 'opt' ? `<dt>Industri</dt><dd>${esc(t.industry)}</dd>` : '');
+  const V = rv ? (rv.ready && src.kind === 'tl' ? ['Siap brief', 'good'] : (K.verdict[rv.verdict] || K.verdict.pertajam)) : null;
+  const nRv = (i.reviews || []).length, nChat = (i.chat || []).length;
+  const what = ['isi form lengkap', nRv ? `${nRv}× cek Claude` : '', nChat ? `${nChat} pesan diskusi` : ''].filter(Boolean).join(', ');
+  return `<div class="dpt-idea"><div class="dpt-idea-h"><b>Ide final${i.finalBy ? ` <span class="muted small">· ${esc(String(userName(i.finalBy) || i.finalBy).split(" ")[0])}</span>` : ''}</b>${V ? `<span class="chip ${V[1]}">${esc(V[0])} · cek ke-${nRv}</span>` : ''}</div>
+    ${rows ? `<dl>${rows}</dl>` : '<p class="muted small">Isi ide kosong.</p>'}</div>
+    <details class="dpt-more"><summary><span><b>Lihat detail ide</b> · ${esc(what)}</span><span class="go">Buka</span></summary>${full}</details>`;
 }
 function dpLink(label, url) {
   const k = resKind(url);
@@ -238,6 +316,7 @@ function dpBindTop(t) {
   const root = $('#dp-task'); if (!root) return;
   bindTaskRows(root);
   $$('[data-dpproj]', root).forEach((b) => b.onclick = () => openProject(b.dataset.dpproj));
+  $$('[data-dptab]', root).forEach((b) => b.onclick = () => dpSetTab(t, b.dataset.dptab));
   $$('[data-dpapp]', root).forEach((b) => b.onclick = () => decideReview(b.dataset.dpapp, 'approve'));
   $$('[data-dpret]', root).forEach((b) => b.onclick = () => returnModal(b.dataset.dpret));
   $$('[data-dpedit]', root).forEach((b) => b.onclick = () => { const x = (S.all && S.all.tasks.find((y) => y.id === b.dataset.dpedit)) || t; taskModal(x); });
@@ -255,6 +334,7 @@ function dpRenderThread(d) {
   if (sc.start || sc.end) items.push(`<li><span>Dijadwalkan ${esc(sc.start ? dpWhen(sc.start) : '')}${sc.end ? ' → ' + esc(dpWhen(sc.end)) : ''}</span><small>${esc(t.ownerName || '')}</small></li>`);
   const tl = $('#dp-tl'); if (tl) tl.innerHTML = items.join('') || '<li class="muted">Belum ada aktivitas.</li>';
   const n = $('#dp-cmn'); if (n) n.textContent = user.length ? String(user.length) : '';
+  const an = $('#dpt-actn'); if (an) { an.textContent = user.length ? String(user.length) : ''; an.hidden = !user.length; }
   return user;
 }
 

@@ -1,5 +1,5 @@
 :root {
-  --pt-css: "2.48.2"; /* harus sama dengan CSS_VERSION di js/app.js */
+  --pt-css: "2.49.0"; /* harus sama dengan CSS_VERSION di js/app.js */
   color-scheme: light;
   --bg: #f5f7f9;
   --surface: #ffffff;
@@ -2043,7 +2043,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   .isrc-row > .btn, .isrc-row > .isrc-in { grid-column: 2; justify-self: start; }
 }
 
-/* v2.48.2 · teks ide tidak tenggelam */
+/* v2.49.0 · teks ide tidak tenggelam */
 textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-height: 1.45; }
 .idea-form textarea { line-height: 1.5; }
 .idea-verdict { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -2060,3 +2060,34 @@ textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-hei
 .idea-pt-lock { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .idea-pt.opt { opacity: .92; }
 .idea-tasks li b { font-weight: 600; }
+
+/* v2.49 · panel task bertab: Ringkasan · Ide · Penilaian Claude · Aktivitas */
+#dp-body.dpt-on .dpt-pane:not(.on) { display: none; }
+.dpt { position: sticky; top: -1px; z-index: 3; background: var(--surface); display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin: 6px 0 18px; overflow-x: auto; scrollbar-width: none; }
+.dpt::-webkit-scrollbar { display: none; }
+.dpt button { font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); background: none; border: 0; padding: 11px 12px 10px; border-bottom: 2.5px solid transparent; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+.dpt button:hover { color: var(--text); }
+.dpt button.on { color: var(--text); border-bottom-color: var(--accent); }
+.dpt .b { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); }
+.dpt .b.warn { background: var(--warn-soft); color: var(--warn); } .dpt .b.good { background: var(--good-soft); color: var(--good); }
+.dpt-fold, .dpt-more > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border-radius: 12px; background: var(--surface-2); border: 0; font: inherit; font-size: 13px; color: var(--text-2); text-align: left; cursor: pointer; }
+.dpt-fold b, .dpt-more > summary b { color: var(--text); }
+.dpt-fold .go, .dpt-more > summary .go { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.dpt-more { margin-top: 8px; }
+.dpt-more > summary { list-style: none; }
+.dpt-more > summary::-webkit-details-marker { display: none; }
+.dpt-more[open] > summary .go { font-size: 0; } .dpt-more[open] > summary .go::after { content: 'Tutup'; font-size: 13px; }
+.dpt-more.good > summary { background: var(--good-soft); } .dpt-more.good > summary b { color: var(--good); }
+.dpt-more-b { padding: 6px 2px 0; }
+.dpt-more > .dp-sec, .dpt-more > section { margin-top: 12px; }
+.dpt-idea { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+.dpt-idea-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dpt-idea dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 12px; margin: 10px 0 0; font-size: 13px; }
+.dpt-idea dt { color: var(--muted); } .dpt-idea dd { margin: 0; overflow-wrap: anywhere; }
+.ai-fail { background: var(--warn-soft); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; margin: 4px 0 12px; }
+.ai-fail b { display: block; margin-bottom: 4px; }
+.ai-allok { font-size: 13px; color: var(--good); font-weight: 600; margin: 6px 0; }
+@media (max-width: 760px) { .dpt-idea dl { grid-template-columns: 1fr; gap: 2px; } .dpt-idea dt { margin-top: 6px; } .dpt button { padding: 10px 9px; font-size: 13px; } }
+.ai-card .ai-sh { margin-top: 14px; }
+#dp-body.dpt-on .dpt-pane[data-pane="ai"] > .dp-sec > h3 { display: none; }
+@media (max-width: 760px) { .dpt-long { display: none; } .dpt { gap: 0; } .dpt button { padding: 10px 8px; } }

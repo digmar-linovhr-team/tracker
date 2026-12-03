@@ -67,25 +67,37 @@ function aiCard(t, stage) {
       ${can ? `<div class="ai-act"><button class="btn primary" data-aicheck="${stage}" ${why || busy ? 'disabled' : ''}>${busy ? 'Claude sedang membaca…' : 'Cek dengan AI'}</button><span class="muted small">${esc(why || (busy ? 'biasanya 30–90 detik' : '±1 menit'))}</span></div>` : '<p class="muted small" style="margin:6px 0 0">Penanggung jawab task yang menjalankan pengecekan.</p>'}</div>`;
   }
   const p = Math.max(0, Math.min(100, rv.score)), n = (rv.suggestions || []).length, mine = L.isOn(t, S.user.username);
-  const crit = (rv.criteria || []).map((c) => { const r = c.max ? c.score / c.max : 1; return `<span title="${esc(c.note || '')}">${esc(c.name)}${c.mode === 'auto' ? '<span class="ai-auto">otomatis</span>' : ''}</span><span class="ai-bar"><i class="${r < 0.5 ? 'low' : r < 0.75 ? 'mid' : ''}" style="width:${r * 100}%"></i></span><span class="ai-n">${c.score}/${c.max}</span>${c.mode === 'auto' && c.note && c.score < c.max ? `<span class="ai-cnote">${esc(c.note)}</span>` : ''}`; }).join('');
-  const sug = (rv.suggestions || []).map((s) => `<div class="ai-s">
+  // Yang perlu dikerjakan tampil dulu; yang sudah beres/penuh dilipat.
+  const critAll = rv.criteria || [], ratio = (c) => (c.max ? c.score / c.max : 1);
+  const critLow = critAll.filter((c) => ratio(c) < 1).sort((a, b) => ratio(a) - ratio(b)), critFull = critAll.filter((c) => ratio(c) >= 1);
+  const critRow = (c) => { const r = ratio(c); return `<span title="${esc(c.note || '')}">${esc(c.name)}${c.mode === 'auto' ? '<span class="ai-auto">otomatis</span>' : ''}</span><span class="ai-bar"><i class="${r < 0.5 ? 'low' : r < 0.75 ? 'mid' : ''}" style="width:${r * 100}%"></i></span><span class="ai-n">${c.score}/${c.max}</span>${c.mode === 'auto' && c.note && c.score < c.max ? `<span class="ai-cnote">${esc(c.note)}</span>` : ''}`; };
+  const crit = critLow.map(critRow).join('');
+  const PR = { wajib: 0, sebaiknya: 1, opsional: 2 }, done = (x) => x.status === 'ok' || x.status === 'na';
+  const sugOpen = (rv.suggestions || []).filter((x) => !done(x)).sort((a, b) => (PR[a.prio] ?? 1) - (PR[b.prio] ?? 1)), sugDone = (rv.suggestions || []).filter(done);
+  const sugRow = (s) => `<div class="ai-s">
       <span class="ai-st st-${esc(s.status)}" title="${esc(AI_ST_LBL[s.status] || '')}">${AI_ST_ICON[s.status] || '•'}</span>
       <span class="ai-t"><em>${s.prio ? `<span class="ai-pr pr-${esc(s.prio)}">${esc(s.prio)}</span>` : ''}${esc(s.loc || '')}</em>${esc(s.text)}${s.quote ? `<q>${esc(s.quote)}</q>` : ''}${s.why ? `<span class="ai-why">${esc(s.why)}</span>` : ''}</span>
-      ${(mine || admin) && s.status !== 'ok' ? (s.status === 'na' ? `<button type="button" class="linkbtn ai-mk" data-aiundo="${esc(s.id)}">Batalkan</button>` : `<button type="button" class="linkbtn ai-mk" data-aina="${esc(s.id)}">Tidak relevan</button>`) : ''}</div>`).join('');
+      ${(mine || admin) && s.status !== 'ok' ? (s.status === 'na' ? `<button type="button" class="linkbtn ai-mk" data-aiundo="${esc(s.id)}">Batalkan</button>` : `<button type="button" class="linkbtn ai-mk" data-aina="${esc(s.id)}">Tidak relevan</button>`) : ''}</div>`;
+  const sug = sugOpen.map(sugRow).join('');
   const COV = { lengkap: '✓', sebagian: '◐', 'tidak ada': '✕', menyimpang: '!' };
-  const cov = (rv.coverage || []).map((c) => `<div class="ai-cv cv-${esc(c.status.replace(' ', '-'))}"><span class="ai-cvi">${COV[c.status] || '•'}</span><span><b>${esc(c.part)}</b> <span class="ai-cvs">${esc(c.status)}</span>${c.note ? `<small>${esc(c.note)}</small>` : ''}</span></div>`).join('');
-  const covOk = (rv.coverage || []).filter((c) => c.status === 'lengkap').length;
+  const covRow = (c) => `<div class="ai-cv cv-${esc(c.status.replace(' ', '-'))}"><span class="ai-cvi">${COV[c.status] || '•'}</span><span><b>${esc(c.part)}</b> <span class="ai-cvs">${esc(c.status)}</span>${c.note ? `<small>${esc(c.note)}</small>` : ''}</span></div>`;
+  const covAll = rv.coverage || [], covGood = covAll.filter((c) => c.status === 'lengkap'), covBad = covAll.filter((c) => c.status !== 'lengkap');
+  const covOk = covGood.length;
+  const fold = (label, inner, cls) => `<details class="dpt-more ${cls || ''}"><summary><span>${label}</span><span class="go">Lihat</span></summary><div class="dpt-more-b">${inner}</div></details>`;
   const mf = (rv.mustFail || []).map((k) => ((rv.criteria || []).find((c) => c.key === k) || {}).name || k);
   const when = rv.at ? cmWhen(rv.at) : '';
   return `<div class="ai-card">
     <div class="ai-h"><div class="ai-ring ${rv.pass ? 'good' : ''}" style="--p:${p}"><span>${rv.score}</span></div>
       <div class="ai-ht"><b>${esc(aiName(stage))} ${rv.pass ? 'lulus' : 'belum lulus'} <span class="ai-tag ${rv.pass ? 'good' : ''}">ambang ${rv.passMark}</span></b>
       <small>Diperiksa ${esc(aiModelName(rv.model))} · ${esc(when)} · ${rv.checks || 1}× pengecekan${rv.source ? ` · <a href="${esc(rv.source)}" target="_blank" rel="noopener">sumber</a>` : ''}</small></div></div>
-    ${rv.summary ? `<p class="ai-sum">${esc(rv.summary)}</p>` : ''}
+    ${rv.summary ? (rv.pass ? `<p class="ai-sum">${esc(rv.summary)}</p>` : `<div class="ai-fail"><b>Yang membuat belum lulus</b>${esc(rv.summary)}</div>`) : ''}
     ${mf.length ? `<div class="ai-must">Kriteria wajib belum terpenuhi: <b>${esc(mf.join(', '))}</b></div>` : ''}
-    <div class="ai-crit">${crit}</div>
-    ${cov ? `<details class="ai-cov" ${covOk < (rv.coverage || []).length ? 'open' : ''}><summary>Kesesuaian dengan brief <span class="ai-prog">· ${covOk} dari ${(rv.coverage || []).length} bagian lengkap</span></summary>${cov}</details>` : ''}
-    ${n ? `<div class="ai-sh">Saran perbaikan <span class="ai-prog">· ${rv.fixAt ? `${rv.fixed || 0} dari ${n} sudah beres (Cek perbaikan ${esc(cmWhen(rv.fixAt))})` : `${n} saran`}</span></div>${sug}` : '<p class="muted small">Tidak ada saran perbaikan.</p>'}
+    ${critLow.length ? `<div class="ai-sh">Kriteria yang belum penuh <span class="ai-prog">· ${critLow.length}</span></div><div class="ai-crit">${crit}</div>` : critAll.length ? '<p class="ai-allok">✓ Semua kriteria penuh.</p>' : ''}
+    ${critLow.length && critFull.length ? fold(`<b>${critFull.length} kriteria penuh</b> · ${esc(critFull.map((c) => c.name).join(', '))}`, `<div class="ai-crit">${critFull.map(critRow).join('')}</div>`) : ''}
+    ${covAll.length ? `<div class="ai-sh">Kesesuaian dengan brief <span class="ai-prog">· ${covOk} dari ${covAll.length} bagian lengkap</span></div>
+      ${covBad.map(covRow).join('')}${covGood.length ? fold(covBad.length ? `<b>${covGood.length} bagian lengkap</b>` : `<b>✓ Semua ${covGood.length} bagian lengkap</b>`, covGood.map(covRow).join(''), covBad.length ? '' : 'good') : ''}` : ''}
+    ${n ? `<div class="ai-sh">Saran perbaikan <span class="ai-prog">· ${sugOpen.length ? `${sugOpen.length} masih terbuka` : 'semua sudah beres'}${rv.fixAt ? ` · Cek perbaikan ${esc(cmWhen(rv.fixAt))}` : ''}</span></div>${sug}
+      ${sugDone.length ? fold(`<b>✓ ${sugDone.length} dari ${n} saran sudah beres</b>`, sugDone.map(sugRow).join(''), sugOpen.length ? '' : 'good') : ''}` : '<p class="muted small">Tidak ada saran perbaikan.</p>'}
     <div class="ai-act">
       ${(mine || admin) && n ? `<button class="btn" data-aifix="${stage}" ${busy ? 'disabled' : ''}>${busy ? 'Memeriksa…' : 'Cek perbaikan'}</button>` : ''}
       ${rv.allowRecheck && (mine || admin) ? `<button class="btn primary" data-aicheck="${stage}" ${busy ? 'disabled' : ''}>Cek ulang dengan AI</button>` : ''}
