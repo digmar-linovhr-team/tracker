@@ -22,7 +22,7 @@ const IDEA_KINDS = {
     hint: 'Claude akan cek apakah masalahnya memang khas industri ini dan alasannya masuk akal, lalu kasih pilihan sudut lain.' },
   new: { out: 'Artikel biasa', name: 'Ide artikel baru', need: ['keyword', 'intent'],
     fields: [
-      ['keyword', 'Keyword utama dan datanya', 'Contoh: cara menghitung lembur karyawan, 8.100 pencarian per bulan, KD 28.', 1],
+      ['keyword', 'Keyword utama', 'Contoh: cara menghitung lembur karyawan.', 1],
       ['intent', 'Yang dicari orang', 'Pertanyaan di balik keyword. Lihat 5 hasil teratas Google dan AI Overview-nya.', 2],
       ['gap', 'Yang belum ada di hasil teratas', 'Apa yang bisa kita tambahkan: contoh hitungan lengkap, template, aturan terbaru, kasus khusus.', 3],
       ['reader', 'Pembaca', 'Jabatannya. Contoh: staf HR atau payroll di perusahaan menengah.', 1],
@@ -183,7 +183,7 @@ function ideaCoreHtml(src) {
     ? `<div class="idea-ro">${siteRow}${IDEA_FIELDS.filter(([k]) => f[k]).map(([k, l]) => `<div><span>${esc(l)}</span><p>${esc(f[k])}</p></div>`).join('') || '<p class="muted small">Ide belum diisi.</p>'}</div>`
     : `<div class="idea-form">${siteRow}${IDEA_FIELDS.map(([k, l, h, rows]) => `<label class="field"><span>${esc(l)}</span>
         ${rows > 1 ? `<textarea data-idea="${k}" rows="${rows}" maxlength="${ideaLim(k)}">${esc(f[k] || '')}</textarea>` : `<textarea data-idea="${k}" data-oneline rows="1" maxlength="200">${esc(f[k] || '')}</textarea>`}
-        ${h || rows > 1 ? `<small class="muted idea-hint">${h ? `<span>${esc(h)}</span>` : '<span></span>'}${rows > 1 ? `<em class="idea-cnt ${String(f[k] || '').length >= ideaLim(k) * 0.9 ? 'near' : ''}" data-ideacnt="${k}">${ideaCnt(f[k], k)}</em>` : ''}</small>` : ''}</label>`).join('')}
+        ${h || rows > 1 ? `<small class="muted idea-fh">${h ? `<span>${esc(h)}</span>` : '<span></span>'}${rows > 1 ? `<em class="idea-cnt ${String(f[k] || '').length >= ideaLim(k) * 0.9 ? 'near' : ''}" data-ideacnt="${k}">${ideaCnt(f[k], k)}</em>` : ''}</small>` : ''}</label>`).join('')}
         <div class="idea-act"><button class="btn" data-ideasave="${id}" ${busy ? 'disabled' : ''}>Simpan draf</button>
         <button class="btn primary" data-idearev="${id}" ${busy || nRev >= IDEA_MAX_REVIEW ? 'disabled' : ''}>${busy === 'review' ? 'Claude sedang membaca…' : nRev ? 'Cek lagi ke Claude' : 'Cek ke Claude'}</button></div></div>`;
   const fLabel = (k) => ((IDEA_FIELDS.find((x) => x[0] === k) || [])[1]) || '';
@@ -202,7 +202,8 @@ function ideaCoreHtml(src) {
       ${alts ? `<div class="idea-sh">Pilihan sudut lain</div>${alts}` : ''}
       ${(rv.questions || []).length ? `<div class="idea-sh">${esc(K.qTitle)}</div><ul class="idea-q">${rv.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
       ${(rv.prompts || []).length ? `<div class="idea-sh">Pertanyaan di AI Overview yang bisa dijawab artikel ini</div><ul class="idea-q">${rv.prompts.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
-    </div>` : (locked ? '' : `<p class="muted small idea-hint">Isi idenya, lalu klik <b>Cek ke Claude</b>. ${esc(K.hint)}</p>`);
+    </div>` : '';
+  const hint = rv || locked ? '' : `<p class="idea-intro">${esc(K.hint)} Isi idenya, lalu klik <b>Cek ke Claude</b>.</p>`;
   const who = (c) => c.role === 'ai' ? (c.toAdmin ? 'Claude, menjawab admin' : 'Claude') : c.admin ? `${c.byName || c.by || 'Admin'} (admin)` : (c.byName || (typeof personName === 'function' && c.by ? personName(c.by) : c.by) || 'Writer');
   const thread = chat.length ? `<div class="idea-sh" id="${id}-chat">Diskusi dengan Claude</div><div class="idea-chat">${chat.map((c, ci) => `<div class="idea-msg ${c.role === 'ai' ? 'ai' : c.admin ? 'adm' : 'me'}"><small>${esc(who(c))}${c.web && (c.web.fetched || c.web.searched) ? ` · ${[c.web.fetched ? `membuka ${c.web.fetched} sumber` : '', c.web.searched ? `mencari ${c.web.searched}×` : ''].filter(Boolean).join(', ')}` : ''}</small>${c.role === 'ai' ? `<div class="ai-body">${ideaAiHtml(c.text)}</div>` : ideaMsgHtml(c.text)}${ideaSrcHtml(c, ci, src)}</div>`).join('')}</div>` : '';
   // admin: menanggapi / menyanggah penilaian Claude dengan data pembanding (isi ide tidak berubah)
@@ -222,7 +223,7 @@ function ideaCoreHtml(src) {
       <button class="btn" data-ideasend="${id}" ${busy || nRep >= IDEA_MAX_REPLY ? 'disabled' : ''}>${busy === 'reply' ? 'Menunggu…' : 'Kirim'}</button></div>
       <div class="idea-quota muted small">Sisa ${IDEA_MAX_REVIEW - nRev} kali cek dan ${IDEA_MAX_REPLY - nRep} kali balas</div>` : '';
   return `<section class="dp-sec" id="${src.wrapId || 'idea-sec'}"><h3>${esc(src.title || K.name)} ${src.head || ''}</h3>
-    ${top}${src.pre || ''}${src.industry || ''}${form}${review}${thread}${replyBox}${askBox}${src.footer(rv, busy)}</section>`;
+    ${top}${src.pre || ''}${src.industry || ''}${hint}${form}${review}${thread}${replyBox}${askBox}${src.footer(rv, busy)}</section>`;
 }
 
 /** Tombol inti tahap ide: simpan draf, review, balas, pakai sudut. */

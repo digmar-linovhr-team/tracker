@@ -187,14 +187,15 @@ function bankOpen(id) {
         const btn = [];
         if (editable && mineIdea) btn.push('<button class="btn ghost" data-bk="delete">Hapus draf</button>');
         else if (admin && d.status !== 'Dipakai') btn.push('<button class="btn ghost" data-bk="delete">Hapus</button>');
-        if (editable) btn.push(`<button class="btn ok" data-bk="submit" ${!rv || busy ? 'disabled' : ''} title="${rv ? '' : 'Cek ke Claude dulu'}">Kirim ke admin</button>`);
+        btn.push('<span class="bk-sp"></span><button class="btn" data-bk="close">Tutup</button>');
+        if (editable && rv) btn.push(`<button class="btn ok" data-bk="submit" ${busy ? 'disabled' : ''}>Kirim ke admin</button>`);
         if (d.status === 'Diajukan' && mineIdea) btn.push('<button class="btn" data-bk="withdraw">Tarik lagi</button>');
         if (d.status === 'Dipakai' && d.taskId) btn.push('<button class="btn" data-bk="task">Buka task</button>');
         const decide = admin && ['Diajukan', 'Disetujui', 'Revisi', 'Ditolak'].includes(d.status) ? `<div class="bk-decide">
             <label class="field" style="margin:0"><span>Catatan untuk ${esc(firstNameOf(d.authorName) || 'penulis')} <small class="muted">(wajib kalau minta revisi atau tolak)</small></span><textarea id="bk-dnote" data-nogrow rows="7" maxlength="4000" placeholder="Contoh: sudutnya oke, tapi sumber datanya belum ada.">${esc((S.bkNote || {})[id] || '')}</textarea><small class="muted bk-dcount"></small></label>
             <div class="idea-act">${d.status !== 'Ditolak' ? '<button class="btn" data-bk="reject">Tolak</button>' : ''}${d.status !== 'Revisi' ? '<button class="btn" data-bk="revise">Minta revisi</button>' : ''}${d.status !== 'Disetujui' ? '<button class="btn ok" data-bk="approve">Setujui</button>' : ''}
             ${d.status === 'Disetujui' ? '<button class="btn primary" data-bk="use">Jadikan task</button>' : ''}</div></div>` : '';
-        return `${decide}${btn.length ? `<div class="idea-act">${btn.join('')}</div>` : ''}`;
+        return `${decide}<div class="idea-act bk-foot">${btn.join('')}</div>`;
       }
     };
     const dec = d.decision && d.decision.note ? `<div class="bk-note ${d.status === 'Ditolak' ? 'bad' : d.status === 'Revisi' ? 'warn' : 'good'}"><b>${esc(d.decision.status)} · ${esc(d.decision.byName || d.decision.by)}</b> <span class="muted small">${esc(cmWhen(d.decision.at))}</span><br>${esc(d.decision.note)}</div>` : '';
@@ -211,10 +212,11 @@ function bankOpen(id) {
     $$('[data-bk]', box).forEach((b) => b.onclick = () => bankAction(id, b.dataset.bk, form, render, () => closeFn && closeFn()));
   };
   const d0 = (S.bank || []).find((x) => x.id === id);
-  closeFn = modal({ title: d0 && bankTitleOf(d0) ? bankTitleOf(d0) : 'Ide baru', wide: true, body: '<div id="bk-ed"></div>', actions: '<button class="btn" data-close>Tutup</button>', onMount: () => setTimeout(render, 0) });
+  closeFn = modal({ title: d0 && bankTitleOf(d0) ? bankTitleOf(d0) : 'Ide baru', wide: true, body: '<div id="bk-ed"></div>', actions: '<!-- tombol ada di bawah editor -->', onMount: () => setTimeout(render, 0) });
 }
 
 async function bankAction(id, act, form, render, close) {
+  if (act === 'close') { close(); return; }
   const d = (S.bank || []).find((x) => x.id === id); if (!d) return;
   const call = async (action, payload, msg) => {
     if (IDEA.busy[id]) return null;

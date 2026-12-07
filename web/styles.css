@@ -1,5 +1,5 @@
 :root {
-  --pt-css: "2.50.0"; /* harus sama dengan CSS_VERSION di js/app.js */
+  --pt-css: "2.50.2"; /* harus sama dengan CSS_VERSION di js/app.js */
   color-scheme: light;
   --bg: #f5f7f9;
   --surface: #ffffff;
@@ -2043,13 +2043,13 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   .isrc-row > .btn, .isrc-row > .isrc-in { grid-column: 2; justify-self: start; }
 }
 
-/* v2.50.0 · teks ide tidak tenggelam */
+/* v2.50.2 · teks ide tidak tenggelam */
 textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-height: 1.45; }
 .idea-form textarea { line-height: 1.5; }
 .idea-verdict { flex-direction: column; align-items: flex-start; gap: 4px; }
 .idea-verdict b { white-space: normal; }
 .idea-verdict span { line-height: 1.55; }
-.idea-hint { display: flex; justify-content: space-between; gap: 12px; }
+.idea-fh { display: flex; justify-content: space-between; gap: 12px; }
 .idea-cnt { font-style: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .idea-cnt.near { color: var(--warn); font-weight: 600; }
 
@@ -2098,3 +2098,7 @@ textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-hei
 .idea-sites button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .idea-site { font-size: 13px; margin: 0 0 10px; }
 .bk-tiles5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } @media (max-width: 1100px) { .bk-tiles5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (max-width: 760px) { .bk-tiles5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.modal-f:empty { display: none; }
+.bk-foot { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 18px; }
+.bk-foot .bk-sp { flex: 1; }
+.idea-intro { font-size: 13px; line-height: 1.5; color: var(--text-2); background: var(--surface-2); border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; }
