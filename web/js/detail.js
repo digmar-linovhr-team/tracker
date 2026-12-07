@@ -222,8 +222,7 @@ function dpHasTabs(t) { return !!((typeof ideaSection === 'function' && ideaSect
 function dpDefaultTab(t) {
   if (DP.focus === 'comments') return 'act';
   if (L.isDone(t)) return 'sum';
-  const hasIdea = typeof ideaApplies === 'function' && ideaApplies(t);
-  if (hasIdea && !(t.idea && t.idea.final)) return 'idea';
+  if (dpIdeaPane(t) && !(t.idea && (t.idea.final || t.idea.skipped))) return 'idea';
   if (typeof aiSection === 'function' && aiSection(t)) return 'ai';
   return 'sum';
 }
@@ -242,7 +241,7 @@ function dpTabsHtml(t) {
   }
   if (typeof aiSection === 'function' && aiSection(t)) {
     const rv = t[aiField(aiStageNow(t))] || t.aiLive || t.aiDraft || t.aiBrief;
-    list.push(['ai', 'Penilaian<span class="dpt-long"> Claude</span>', rv ? `<span class="b ${rv.pass ? 'good' : 'warn'}">${rv.score}</span>` : '']);
+    list.push(['ai', '<span>Penilaian<span class="dpt-long"> Claude</span></span>', rv ? `<span class="b ${rv.pass ? 'good' : 'warn'}">${rv.score}</span>` : '']);
   }
   list.push(['act', 'Aktivitas', '<span class="b" id="dpt-actn" hidden></span>']);
   return `<div class="dpt" role="tablist">${list.map(([k, l, b]) => `<button type="button" role="tab" class="${k === on ? 'on' : ''}" aria-selected="${k === on}" data-dptab="${k}">${l}${b}</button>`).join('')}</div>`;
@@ -273,11 +272,11 @@ function dpIdeaPane(t) {
   const i = t.idea || {};
   if (!i.final) return full;
   const src = ideaTaskSrc(t), K = IDEA_KINDS[src.kind], f = i.form || {}, rv = (i.reviews || []).slice(-1)[0];
-  const pick = { tl: ['title', 'angle', 'reader'], case: ['title', 'client', 'scale', 'result'], opt: ['title', 'url', 'keyword', 'plan'] }[src.kind] || ['title'];
+  const pick = { tl: ['title', 'angle', 'reader'], new: ['title', 'keyword', 'gap', 'reader'], case: ['title', 'client', 'scale', 'result'], opt: ['title', 'url', 'keyword', 'plan'] }[src.kind] || ['title'];
   const lbl = (k) => ((K.fields.find((x) => x[0] === k) || [])[1]) || k;
   const cut = (v) => { v = String(v || '').trim(); return v.length > 260 ? v.slice(0, 257) + '…' : v; };
   const rows = pick.filter((k) => String(f[k] || '').trim()).map((k) => `<dt>${esc(lbl(k))}</dt><dd>${esc(cut(f[k]))}</dd>`).join('') + (t.industry && src.kind !== 'opt' ? `<dt>Industri</dt><dd>${esc(t.industry)}</dd>` : '');
-  const V = rv ? (rv.ready && src.kind === 'tl' ? ['Siap brief', 'good'] : (K.verdict[rv.verdict] || K.verdict.pertajam)) : null;
+  const V = rv ? (rv.ready && (src.kind === 'tl' || src.kind === 'new') ? ['Siap brief', 'good'] : (K.verdict[rv.verdict] || K.verdict.pertajam)) : null;
   const nRv = (i.reviews || []).length, nChat = (i.chat || []).length;
   const what = ['isi form lengkap', nRv ? `${nRv}× cek Claude` : '', nChat ? `${nChat} pesan diskusi` : ''].filter(Boolean).join(', ');
   return `<div class="dpt-idea"><div class="dpt-idea-h"><b>Ide final${i.finalBy ? ` <span class="muted small">· ${esc(String(userName(i.finalBy) || i.finalBy).split(" ")[0])}</span>` : ''}</b>${V ? `<span class="chip ${V[1]}">${esc(V[0])} · cek ke-${nRv}</span>` : ''}</div>

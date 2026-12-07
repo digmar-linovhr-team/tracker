@@ -1489,6 +1489,18 @@ if (process.env.FB_EMU) it('Bank Ide: usul → diskusi Claude → ajukan → kep
   sandbox.docTrash_(fahmi, { id: 'DK1' });
   assert.strictEqual(sandbox.DriveApp._files[up.fileId].trashed, true);
   sandbox.UrlFetchApp.fetch = fetchD;
+  // Artikel baru: industri opsional, situs dipilih, penilaian pakai aspek SEO + daftar artikel situs yang sama
+  const nb = sandbox.bankSave_(fahmi, { item: { kind: 'new', form: { site: 'lawencon' } } }).item;
+  assert.strictEqual(nb.industry, ''); assert.strictEqual(nb.idea.form.site, 'lawencon');
+  assert.throws(() => sandbox.ideaReview_(fahmi, { ideaId: nb.id, form: { site: 'lawencon', keyword: 'x' } }), /keyword utama/);
+  global.__rvNext = { verdict: 'pertajam', summary: 'ok', points: [{ key: 'intent', status: 'kuat', need: 'tidak', field: 'none', note: 'Cocok.', changed: '' }, { key: 'cannibal', status: 'lemah', need: 'opsional', field: 'keyword', note: 'Bentrok.', changed: '' }], questions: ['Cek SERP'], prompts: ['Apa itu HRIS?'] };
+  r = sandbox.ideaReview_(fahmi, { ideaId: nb.id, form: { site: 'lawencon', keyword: 'software hris indonesia', intent: 'Orang mencari daftar dan cara memilih software HRIS.', gap: 'Belum ada perbandingan biaya.', title: 'Cara Memilih HRIS' } });
+  delete global.__rvNext;
+  const nrv = r.idea.reviews[0], nsent = sent[sent.length - 1];
+  assert.ok(/lawencon\.com/.test(nsent.system) && /cannibal/.test(nsent.system) && /ARTIKEL YANG SUDAH ADA/.test(nsent.messages[0].content));
+  assert.deepStrictEqual(nsent.output_config ? Object.keys(nsent.output_config.format.schema.properties).sort() : ['points', 'prompts', 'questions', 'summary', 'verdict'], ['points', 'prompts', 'questions', 'summary', 'verdict']);
+  assert.strictEqual(nrv.points.find((p) => p.key === 'cannibal').need, 'wajib', 'lemah selalu WAJIB'); assert.strictEqual(nrv.verdict, 'pertajam');
+  assert.strictEqual(sandbox.bankOutKind_(sandbox.bankGet_(nb.id)), 'Artikel Lawencon');
   sandbox.UrlFetchApp.fetch = realFetch; delete props.ANTHROPIC_API_KEY;
 });
 

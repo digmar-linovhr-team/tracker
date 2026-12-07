@@ -20,6 +20,19 @@ const IDEA_KINDS = {
     pt: { kuat: ['Kuat', 'good'], pertajam: ['Perlu dipertajam', 'warn'], lemah: ['Lemah', 'bad'] },
     qTitle: 'Pertanyaan pendalaman',
     hint: 'Claude akan cek apakah masalahnya memang khas industri ini dan alasannya masuk akal, lalu kasih pilihan sudut lain.' },
+  new: { out: 'Artikel biasa', name: 'Ide artikel baru', need: ['keyword', 'intent'],
+    fields: [
+      ['keyword', 'Keyword utama dan datanya', 'Contoh: cara menghitung lembur karyawan, 8.100 pencarian per bulan, KD 28.', 1],
+      ['intent', 'Yang dicari orang', 'Pertanyaan di balik keyword. Lihat 5 hasil teratas Google dan AI Overview-nya.', 2],
+      ['gap', 'Yang belum ada di hasil teratas', 'Apa yang bisa kita tambahkan: contoh hitungan lengkap, template, aturan terbaru, kasus khusus.', 3],
+      ['reader', 'Pembaca', 'Jabatannya. Contoh: staf HR atau payroll di perusahaan menengah.', 1],
+      ['module', 'Modul LinovHR yang relevan', 'Untuk CTA dan internal link. Contoh: Payroll, Time & Attendance.', 1],
+      ['title', 'Judul kerja', '', 1],
+      ['data', 'Data atau aturan pendukung', 'Boleh dikosongkan. Nanti Claude kasih saran sumber yang perlu dicek.', 2]],
+    verdict: { kuat: ['Kuat', 'good'], pertajam: ['Perlu dipertajam', 'warn'], ganti: ['Ganti keyword atau sudut', 'bad'] },
+    pt: { kuat: ['Kuat', 'good'], pertajam: ['Perlu dipertajam', 'warn'], lemah: ['Lemah', 'bad'] },
+    qTitle: 'Yang perlu dicek di hasil pencarian',
+    hint: 'Claude akan cek apakah keyword dan isi yang direncanakan cocok dengan yang dicari orang, apa bedanya dari hasil teratas, dan apakah bentrok dengan artikel yang sudah ada.' },
   case: { out: 'Studi kasus', name: 'Ide studi kasus', need: ['before', 'solution'],
     fields: [
       ['client', 'Klien', 'Nama asli, atau nama samaran kalau belum ada izin.', 1],
@@ -52,8 +65,11 @@ const IDEA = { draft: {}, busy: {}, reply: {} };
 function ideaKind(t) {
   if (!t || typeof aiEnabled !== 'function' || !aiEnabled() || !L.isArticle(t)) return '';
   const k = outKindOf(t);
-  return k === 'Artikel TL industri' ? 'tl' : k === 'Studi kasus' ? 'case' : k === 'Optimasi artikel' ? 'opt' : '';
+  return k === 'Artikel TL industri' ? 'tl' : k === 'Studi kasus' ? 'case' : k === 'Optimasi artikel' ? 'opt' : k === 'Artikel biasa' || k === 'Artikel Lawencon' ? 'new' : '';
 }
+/** Situs artikel baru di task: mengikuti jenis output (Artikel Lawencon = lawencon.com). */
+const ideaSiteOf = (t) => (outKindOf(t) === 'Artikel Lawencon' ? 'lawencon' : 'linovhr');
+const IDEA_SITES = [['linovhr', 'linovhr.com'], ['lawencon', 'lawencon.com']];
 /** Task ini wajib melewati tahap Ide? */
 function ideaApplies(t) { return !!ideaKind(t); }
 /** Ide sudah final / dilewati — brief boleh dibuat. */
@@ -64,7 +80,7 @@ function ideaDraft(key, saved, seed) {
   if (!IDEA.draft[key]) { IDEA.draft[key] = Object.assign({}, saved || {}); if (seed) seed(IDEA.draft[key]); }
   return IDEA.draft[key];
 }
-function ideaForm(t) { return ideaDraft(t.id, t.idea && t.idea.form, (f) => { if (ideaKind(t) === 'opt' && !f.url) f.url = t.liveUrl || (/^https?:\/\//.test(String(t.task || '').trim()) ? String(t.task).trim() : ''); }); }
+function ideaForm(t) { return ideaDraft(t.id, t.idea && t.idea.form, (f) => { if (ideaKind(t) === 'new') f.site = ideaSiteOf(t); if (ideaKind(t) === 'opt' && !f.url) f.url = t.liveUrl || (/^https?:\/\//.test(String(t.task || '').trim()) ? String(t.task).trim() : ''); }); }
 
 /** Sumber tahap ide untuk sebuah task (lihat ideaCoreHtml untuk bentuk src). */
 function ideaTaskSrc(t) {
@@ -76,7 +92,8 @@ function ideaTaskSrc(t) {
     origin: { type: 'task', id: t.id, title: String((idea.form || {}).title || t.task || '').slice(0, 200), industry: t.industry || '' },
     adminAsk: admin && t.owner !== S.user.username, summaryTop: admin && t.owner !== S.user.username && locked,
     head: idea.final ? `<span class="chip good">Ide final${idea.finalBy ? ' · ' + esc(idea.finalBy) : ''}</span>` : idea.skipped ? `<span class="chip">Dilewati admin</span>` : `<span class="chip warn">Belum final</span>`,
-    industry: ideaKind(t) === 'opt' ? '' : t.industry ? `<p class="muted small" style="margin:0 0 8px">Industri: <b>${esc(t.industry)}</b></p>` : '<p class="error small" style="margin:0 0 8px">Industri task ini belum diisi. Minta admin mengisinya lewat Edit task supaya Claude bisa menilai dengan tepat.</p>',
+    siteFixed: true,
+    industry: ideaKind(t) === 'opt' ? '' : ideaKind(t) === 'new' ? (t.industry ? `<p class="muted small" style="margin:0 0 8px">Industri: <b>${esc(t.industry)}</b></p>` : '') : t.industry ? `<p class="muted small" style="margin:0 0 8px">Industri: <b>${esc(t.industry)}</b></p>` : '<p class="error small" style="margin:0 0 8px">Industri task ini belum diisi. Minta admin mengisinya lewat Edit task supaya Claude bisa menilai dengan tepat.</p>',
     footer: (rv, busy) => locked ? (admin && (idea.final || idea.skipped) && !briefOf(t.id) ? `<div class="idea-act"><button class="btn ghost" data-ideaundo="${id}">Buka lagi ide</button></div>` : '')
       : `<div class="idea-act">${admin && !idea.final ? `<button class="btn ghost" data-ideaskip="${id}">Lewati tahap ide</button>` : ''}<button class="btn ok" data-ideafinal="${id}" ${!rv || busy ? 'disabled' : ''} title="${rv ? '' : 'Cek ke Claude dulu'}">Finalkan ide dan mulai brief</button></div>` };
 }
@@ -86,7 +103,7 @@ function ideaBankMatches(t) {
   if (typeof bankAvailable !== 'function' || !bankAvailable()) return [];
   if (!S.bank) { if (typeof loadBank === 'function') loadBank().then((ch) => { if (S.bank && S.bank.length && typeof dpRefresh === 'function') dpRefresh(); }); return []; }
   const kind = ideaKind(t), admin = S.user.role === 'admin', who = admin ? [t.owner].concat(t.members || []) : [S.user.username];
-  return S.bank.filter((d) => d.status === 'Disetujui' && d.kind === kind && who.includes(d.author))
+  return S.bank.filter((d) => d.status === 'Disetujui' && d.kind === kind && who.includes(d.author) && (kind !== 'new' || ((((d.idea || {}).form || {}).site === 'lawencon') === (ideaSiteOf(t) === 'lawencon'))))
     .sort((a, b) => String(b.decision && b.decision.at || b.updatedAt).localeCompare(String(a.decision && a.decision.at || a.updatedAt)));
 }
 function ideaBankPick(t) {
@@ -154,13 +171,17 @@ function ideaCnt(v, k) { const n = String(v || '').length, m = ideaLim(k); retur
 /** HTML inti tahap ide. src: { key, kind, idea, locked, form(), head, industry, footer(rv, busy), wrapId? } */
 function ideaCoreHtml(src) {
   const K = IDEA_KINDS[src.kind], IDEA_FIELDS = K.fields, IDEA_VERDICT = K.verdict, IDEA_PT = K.pt;
+  const siteNow = src.kind === 'new' ? ((src.form() || {}).site || 'linovhr') : '';
+  const siteRow = src.kind !== 'new' ? '' : src.locked || src.siteFixed
+    ? `<p class="idea-site">Situs: <b>${siteNow === 'lawencon' ? 'lawencon.com' : 'linovhr.com'}</b>${src.siteFixed && !src.locked ? ' <span class="muted">· mengikuti jenis task</span>' : ''}</p>`
+    : `<div class="field"><span>Situs</span><div class="idea-sites">${IDEA_SITES.map(([k, l]) => `<button type="button" class="${siteNow === k ? 'on' : ''}" data-ideasite="${k}">${l}</button>`).join('')}</div><small class="muted">Claude mengecek bentrok keyword dengan artikel di situs ini.</small></div>`;
   const idea = src.idea || {}, locked = src.locked, id = esc(src.key);
   const f = src.form(), busy = IDEA.busy[src.key];
   const reviews = idea.reviews || [], rv = reviews[reviews.length - 1], chat = idea.chat || [];
   const nRev = reviews.length, nRep = chat.filter((c) => c.role === 'user' && !c.admin).length, nAsk = chat.filter((c) => c.admin).length;
   const form = locked
-    ? `<div class="idea-ro">${IDEA_FIELDS.filter(([k]) => f[k]).map(([k, l]) => `<div><span>${esc(l)}</span><p>${esc(f[k])}</p></div>`).join('') || '<p class="muted small">Ide belum diisi.</p>'}</div>`
-    : `<div class="idea-form">${IDEA_FIELDS.map(([k, l, h, rows]) => `<label class="field"><span>${esc(l)}</span>
+    ? `<div class="idea-ro">${siteRow}${IDEA_FIELDS.filter(([k]) => f[k]).map(([k, l]) => `<div><span>${esc(l)}</span><p>${esc(f[k])}</p></div>`).join('') || '<p class="muted small">Ide belum diisi.</p>'}</div>`
+    : `<div class="idea-form">${siteRow}${IDEA_FIELDS.map(([k, l, h, rows]) => `<label class="field"><span>${esc(l)}</span>
         ${rows > 1 ? `<textarea data-idea="${k}" rows="${rows}" maxlength="${ideaLim(k)}">${esc(f[k] || '')}</textarea>` : `<textarea data-idea="${k}" data-oneline rows="1" maxlength="200">${esc(f[k] || '')}</textarea>`}
         ${h || rows > 1 ? `<small class="muted idea-hint">${h ? `<span>${esc(h)}</span>` : '<span></span>'}${rows > 1 ? `<em class="idea-cnt ${String(f[k] || '').length >= ideaLim(k) * 0.9 ? 'near' : ''}" data-ideacnt="${k}">${ideaCnt(f[k], k)}</em>` : ''}</small>` : ''}</label>`).join('')}
         <div class="idea-act"><button class="btn" data-ideasave="${id}" ${busy ? 'disabled' : ''}>Simpan draf</button>
@@ -172,7 +193,7 @@ function ideaCoreHtml(src) {
       ${p.field && p.status !== 'kuat' ? `<small class="idea-pt-f">Kolom: ${esc(fLabel(p.field))}</small>` : ''}<p>${esc(p.note)}</p>
       ${p.locked ? '<small class="idea-pt-lock">Tetap Kuat karena kolom terkait tidak berubah sejak cek sebelumnya.</small>' : ''}
       ${p.changed ? `<small class="idea-pt-lock">Turun dari Kuat karena: ${esc(p.changed)}</small>` : ''}</div>`; }).join('') : '';
-  const vLabel = (v) => v && v.ready && src.kind === 'tl' ? ['Siap dibuatkan brief', 'good'] : (IDEA_VERDICT[v.verdict] || IDEA_VERDICT.pertajam);
+  const vLabel = (v) => v && v.ready && (src.kind === 'tl' || src.kind === 'new') ? ['Siap dibuatkan brief', 'good'] : (IDEA_VERDICT[v.verdict] || IDEA_VERDICT.pertajam);
   const tasks = rv && rv.ready && (rv.tasks || []).length ? `<div class="idea-sh">Daftar tugas writer saat menulis</div><ul class="idea-q idea-tasks">${rv.tasks.map((x) => `<li><b>${esc(x.label)}${x.field ? ` · ${esc(fLabel(x.field))}` : ''}:</b> ${esc(x.note)}</li>`).join('')}</ul>` : '';
   const alts = rv ? (rv.alts || []).map((a, i) => `<div class="idea-alt"><div><b>${esc(a.title)}</b><p>${esc(a.desc)}</p></div>${locked ? '' : `<button class="btn sm" data-ideaalt="${i}">Pakai sudut ini</button>`}</div>`).join('') : '';
   const review = rv ? `<div class="idea-rv">
@@ -208,6 +229,7 @@ function ideaCoreHtml(src) {
 function ideaCoreBind(root, src) {
   const K = IDEA_KINDS[src.kind], IDEA_VERDICT = K.verdict, key = src.key;
   $$('[data-idea]', root).forEach((el) => el.oninput = () => { src.form()[el.dataset.idea] = el.value; const c = $(`[data-ideacnt="${el.dataset.idea}"]`, root); if (c) { c.innerHTML = ideaCnt(el.value, el.dataset.idea); c.classList.toggle('near', el.value.length >= ideaLim(el.dataset.idea) * 0.9); } });
+  $$('[data-ideasite]', root).forEach((b) => b.onclick = () => { src.form().site = b.dataset.ideasite; $$('[data-ideasite]', root).forEach((x) => x.classList.toggle('on', x === b)); });
   const rep = $('[data-ideareply]', root); if (rep) rep.oninput = () => { IDEA.reply[key] = rep.value; };
   const ask = $('[data-ideaask]', root); if (ask) ask.oninput = () => { IDEA.reply['ask:' + key] = ask.value; };
   $$('[data-ideaquick]', root).forEach((b) => b.onclick = () => {
@@ -236,7 +258,7 @@ function ideaCoreBind(root, src) {
     const f = form();
     const miss = K.need.filter((k) => String(f[k] || '').trim().length < 20).map((k) => (K.fields.find((x) => x[0] === k) || [k, k])[1].split(' — ')[0].toLowerCase());
     if (miss.length) { toast('Kolom ' + miss.join(' dan ') + ' masih terlalu pendek (minimal 20 karakter).', true); return; }
-    run('review', 'ideaReview', { form: f }, (r) => { const x = r && r.idea && r.idea.reviews[r.idea.reviews.length - 1]; return x ? `Hasil cek Claude: ${x.ready && src.kind === 'tl' ? 'Siap dibuatkan brief' : (IDEA_VERDICT[x.verdict] || ['–'])[0]}` : ''; });
+    run('review', 'ideaReview', { form: f }, (r) => { const x = r && r.idea && r.idea.reviews[r.idea.reviews.length - 1]; return x ? `Hasil cek Claude: ${x.ready && (src.kind === 'tl' || src.kind === 'new') ? 'Siap dibuatkan brief' : (IDEA_VERDICT[x.verdict] || ['–'])[0]}` : ''; });
   });
   $$('[data-ideasend]', root).forEach((b) => b.onclick = async () => {
     const text = String(IDEA.reply[key] || '').trim();
@@ -355,6 +377,9 @@ function ideaToDocs(list, msg, src) {
 
 function ideaSection(t) {
   if (!ideaApplies(t) || !t.id) return '';
+  // task lama yang sudah lewat tahap brief tanpa pernah mengisi ide: tidak perlu menampilkan tahap ide kosong
+  const i = t.idea || {};
+  if (artStage(t) >= 3 && !i.final && !i.skipped && !(i.reviews || []).length && !Object.keys(i.form || {}).some((k) => k !== 'site' && String(i.form[k] || '').trim())) return '';
   return ideaCoreHtml(ideaTaskSrc(t));
 }
 

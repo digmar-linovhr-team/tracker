@@ -1,4 +1,4 @@
-/* global L, S, api, $, $$, esc, toast, cleanErr, confirmBox, modal, go, softRender, saveCache, tile, personName, peopleList, teamData, loadTeam,
+/* global IDEA_SITES, L, S, api, $, $$, esc, toast, cleanErr, confirmBox, modal, go, softRender, saveCache, tile, personName, peopleList, teamData, loadTeam,
    IDEA, IDEA_KINDS, IDEA_MAX_REVIEW, ideaDraft, ideaCoreHtml, ideaCoreBind, aiEnabled, cmWhen, fmtIso, INDUSTRIES, OUT_KINDS, MONTHS_ID, taskModal, openTask */
 'use strict';
 // ---------- Bank Ide: brainstorming topik tanpa task ----------
@@ -7,6 +7,7 @@
 // Data di koleksi ideas/ (ditulis lewat server). Status: Draft → Diajukan → Disetujui | Revisi | Ditolak → Dipakai.
 
 const BANK_KINDS = [['tl', 'Artikel TL industri', 'TL industri', 'Masalah HR di satu industri, ditulis dari sudut pandang praktisi.'],
+  ['new', 'Artikel baru', 'Artikel baru', 'Artikel SEO dari keyword baru yang belum punya halaman di situs.'],
   ['case', 'Studi kasus', 'Studi kasus', 'Klien yang pakai LinovHR dan hasilnya bisa ditunjukkan dengan angka.'],
   ['opt', 'Optimasi artikel', 'Optimasi', 'Artikel lama yang mau diperbaiki supaya naik peringkat.']];
 const BANK_STATUSES = ['Draft', 'Diajukan', 'Revisi', 'Disetujui', 'Ditolak', 'Dipakai'];
@@ -14,6 +15,9 @@ const BANK_CHIP = { Draft: '', Diajukan: 'info', Revisi: 'warn', Disetujui: 'goo
 const BANK_EDITABLE = ['Draft', 'Revisi'];
 const bankKindName = (k) => (BANK_KINDS.find((x) => x[0] === k) || [k, k, k])[2];
 const bankOutOf = (k) => (BANK_KINDS.find((x) => x[0] === k) || [k, ''])[1];
+/** Jenis output task dari sebuah ide (Artikel baru untuk lawencon.com = Artikel Lawencon). */
+const bankOutOfItem = (d) => (d.kind === 'new' ? ((((d.idea || {}).form || {}).site === 'lawencon') ? 'Artikel Lawencon' : 'Artikel biasa') : bankOutOf(d.kind));
+const bankSiteChip = (d) => (d.kind === 'new' ? `<span class="chip">${(((d.idea || {}).form || {}).site === 'lawencon') ? 'lawencon.com' : 'linovhr.com'}</span>` : '');
 const bankAvailable = () => typeof aiEnabled === 'function' && aiEnabled();
 
 let bankLoading = null;
@@ -76,7 +80,7 @@ function viewIdeas() {
   const card = (d) => {
     const rv = bankLastRv(d), nRev = ((d.idea || {}).reviews || []).length, title = bankTitleOf(d);
     return `<div class="bk-card" data-id="${esc(d.id)}" tabindex="0" role="button" aria-label="Buka ide ${esc(title || 'tanpa judul')}">
-      <div class="bk-top"><span class="chip ${d.kind === 'tl' ? 'info' : d.kind === 'case' ? 'warn' : ''}">${esc(bankKindName(d.kind))}</span>${d.industry ? `<span class="chip">${esc(d.industry)}</span>` : ''}${d.fromTask ? '<span class="chip">Ditulis di task</span>' : ''}<span style="flex:1"></span><span class="chip ${BANK_CHIP[d.status] || ''}">${esc(d.status)}</span></div>
+      <div class="bk-top"><span class="chip ${d.kind === 'tl' ? 'info' : d.kind === 'case' ? 'warn' : d.kind === 'new' ? 'good' : ''}">${esc(bankKindName(d.kind))}</span>${bankSiteChip(d)}${d.industry ? `<span class="chip">${esc(d.industry)}</span>` : ''}${d.fromTask ? '<span class="chip">Ditulis di task</span>' : ''}<span style="flex:1"></span><span class="chip ${BANK_CHIP[d.status] || ''}">${esc(d.status)}</span></div>
       <b class="bk-title">${title ? esc(title) : '<span class="muted">(belum ada judul)</span>'}</b>
       ${rv && rv.summary ? `<p class="bk-sum">${esc(rv.summary)}</p>` : ''}
       ${d.decision && d.decision.note && (d.status === 'Revisi' || d.status === 'Ditolak') ? `<p class="bk-note ${d.status === 'Ditolak' ? 'bad' : 'warn'}"><b>${esc(firstNameOf(d.decision.byName))}:</b> ${esc(d.decision.note)}</p>` : ''}
@@ -89,9 +93,10 @@ function viewIdeas() {
         <p class="muted" style="margin:0">Tulis ide topik kapan saja. Cek dulu ke Claude, lalu kirim ke admin. Ide yang disetujui bisa dipakai waktu task dibuat, dan ide yang ditulis langsung di task juga tersimpan di sini.</p></div></div>
       <button class="btn primary" id="bk-add">+ Tulis ide</button>
     </div></div>
-    <div class="tiles">
+    <div class="tiles bk-tiles5">
       ${tile('TL siap dipakai', count((d) => d.kind === 'tl' && d.status === 'Disetujui'), `${count((d) => d.kind === 'tl' && usedNow(d))} sudah jadi task bulan ini`, 'var(--info)')}
       ${tile('Studi kasus siap dipakai', count((d) => d.kind === 'case' && d.status === 'Disetujui'), `${count((d) => d.kind === 'case' && usedNow(d))} sudah jadi task bulan ini`, 'var(--warn)')}
+      ${tile('Artikel baru siap dipakai', count((d) => d.kind === 'new' && d.status === 'Disetujui'), `${count((d) => d.kind === 'new' && usedNow(d))} sudah jadi task bulan ini`, 'var(--good)')}
       ${tile('Optimasi siap dipakai', count((d) => d.kind === 'opt' && d.status === 'Disetujui'), `${count((d) => d.kind === 'opt' && usedNow(d))} sudah jadi task bulan ini`, 'var(--brand)')}
       ${tile('Belum diputuskan', count((d) => d.status === 'Diajukan'), `${count((d) => d.status === 'Draft' || d.status === 'Revisi')} masih draf`, 'var(--muted)')}
     </div>
@@ -135,19 +140,24 @@ function bankNewModal() {
   modal({
     title: 'Tulis ide baru',
     body: `<div class="field"><span>Jenis</span><div class="bk-kinds" role="radiogroup">${BANK_KINDS.map(([k, out, , desc]) => `<button type="button" role="radio" data-k="${k}" class="bk-kind ${k === kind ? 'on' : ''}" aria-checked="${k === kind}"><b>${esc(out)}</b><small>${esc(desc)}</small></button>`).join('')}</div></div>
-      <label class="field" id="bk-indf"><span>Industri *</span><select id="bk-ind" data-pick="plain"><option value="">Pilih industri</option>${INDUSTRIES.map((i) => `<option>${esc(i)}</option>`).join('')}</select></label>
+      <div class="field hidden" id="bk-sitef"><span>Situs</span><div class="idea-sites">${IDEA_SITES.map(([k, l], i) => `<button type="button" class="${i ? '' : 'on'}" data-site="${k}">${l}</button>`).join('')}</div></div>
+      <label class="field" id="bk-indf"><span id="bk-indl">Industri *</span><select id="bk-ind" data-pick="plain"><option value="">Pilih industri</option>${INDUSTRIES.map((i) => `<option>${esc(i)}</option>`).join('')}</select></label>
       <div id="bk-err"></div>`,
     actions: '<button class="btn" data-close>Batal</button><button class="btn primary" id="bk-go">Lanjut</button>',
     onMount: (m, close) => {
       formPick(m);
-      const sync = () => { $$('.bk-kind', m).forEach((b) => { b.classList.toggle('on', b.dataset.k === kind); b.setAttribute('aria-checked', b.dataset.k === kind); }); $('#bk-indf', m).classList.toggle('hidden', kind === 'opt'); };
+      let site = 'linovhr';
+      const sync = () => { $$('.bk-kind', m).forEach((b) => { b.classList.toggle('on', b.dataset.k === kind); b.setAttribute('aria-checked', b.dataset.k === kind); });
+        $('#bk-indf', m).classList.toggle('hidden', kind === 'opt'); $('#bk-sitef', m).classList.toggle('hidden', kind !== 'new');
+        $('#bk-indl', m).textContent = kind === 'new' ? 'Industri (opsional)' : 'Industri *'; };
       $$('.bk-kind', m).forEach((b) => b.onclick = () => { kind = b.dataset.k; sync(); });
+      $$('[data-site]', m).forEach((b) => b.onclick = () => { site = b.dataset.site; $$('[data-site]', m).forEach((x) => x.classList.toggle('on', x === b)); });
       $('#bk-go', m).onclick = async () => {
         const ind = $('#bk-ind', m).value;
-        if (kind !== 'opt' && !ind) { $('#bk-err', m).innerHTML = '<div class="error">Industrinya belum dipilih.</div>'; return; }
+        if ((kind === 'tl' || kind === 'case') && !ind) { $('#bk-err', m).innerHTML = '<div class="error">Industrinya belum dipilih.</div>'; return; }
         const btn = $('#bk-go', m); btn.disabled = true; btn.textContent = 'Sebentar…';
         try {
-          const r = await api.call('bankSave', { item: { kind, industry: kind === 'opt' ? '' : ind, form: {}, period: '' } });
+          const r = await api.call('bankSave', { item: { kind, industry: kind === 'opt' ? '' : ind, form: kind === 'new' ? { site } : {}, period: '' } });
           bankPut(r); close(); if (S.view === 'ideas') go('ideas'); bankOpen(r.item.id);
         } catch (e) { btn.disabled = false; btn.textContent = 'Lanjut'; $('#bk-err', m).innerHTML = `<div class="error">${esc(cleanErr(e))}</div>`; }
       };
@@ -171,7 +181,7 @@ function bankOpen(id) {
       form: () => (editable ? ideaDraft(id, idea.form) : (idea.form || {})),
       apply: (r) => { bankPut(r); }, rerender: () => { render(); if (S.view === 'ideas') go('ideas'); },
       head: `<span class="chip ${BANK_CHIP[d.status] || ''}">${esc(d.status)}</span>`,
-      industry: d.kind === 'opt' ? '' : `<p class="muted small" style="margin:0 0 8px">Industri <b>${esc(d.industry || '–')}</b> · ditulis ${esc(d.authorName || personName(d.author))}</p>`,
+      industry: d.kind === 'opt' ? '' : d.kind === 'new' ? `<p class="muted small" style="margin:0 0 8px">${d.industry ? `Industri <b>${esc(d.industry)}</b> · ` : ''}ditulis ${esc(d.authorName || personName(d.author))}</p>` : `<p class="muted small" style="margin:0 0 8px">Industri <b>${esc(d.industry || '–')}</b> · ditulis ${esc(d.authorName || personName(d.author))}</p>`,
       wrapId: 'bk-sec',
       footer: () => {
         const btn = [];
@@ -242,7 +252,7 @@ function bankToTask(d, close) {
   close();
   const today = new Date(), iso = (x) => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
   const end = new Date(today); end.setDate(end.getDate() + 3);
-  const pre = { type: 'Artikel', task: f.title || bankTitleOf(d) || '', owner: d.author, outKind: bankOutOf(d.kind), industry: d.kind === 'opt' ? '' : d.industry,
+  const pre = { type: 'Artikel', task: f.title || bankTitleOf(d) || '', owner: d.author, outKind: bankOutOfItem(d), industry: d.kind === 'opt' ? '' : d.industry,
     liveUrl: d.kind === 'opt' ? (f.url || '') : '', startDate: iso(today), endDate: iso(end), startTime: '09:00', endTime: '18:00', priority: 'Medium', status: 'Backlog' };
   taskModal(pre, true, { onCreated: async (t) => {
     const r = await api.call('bankUse', { ideaId: d.id, taskId: t.id });

@@ -176,7 +176,7 @@ function menuResetPassword() {
 // ===================== HTTP =====================
 function doGet() {
   resetMemo_();
-  return json_({ ok: true, app: 'project-tracker', version: 46 });
+  return json_({ ok: true, app: 'project-tracker', version: 47 });
 }
 
 function doPost(e) {
@@ -4629,8 +4629,10 @@ var IDEA_PT_LABEL = { fit: 'Kecocokan dengan industri', logic: 'Konsistensi alas
 var IDEA_CASE_LABEL = { story: 'Kekuatan cerita', proof: 'Bukti hasil', fit: 'Relevansi industri', role: 'Peran LinovHR', publish: 'Kesiapan publikasi' };
 var IDEA_OPT_LABEL = { diagnose: 'Ketepatan diagnosis', intent: 'Kecocokan maksud pencarian', plan: 'Dampak rencana perubahan', gap: 'Celah kompetitor', aio: 'Peluang AI Overview' };
 var IDEA_FORM_KEYS = { tl: ['problem', 'reason', 'angle', 'reader', 'title', 'data'], 'case': ['client', 'scale', 'before', 'solution', 'result', 'permit', 'title'],
-  opt: ['url', 'keyword', 'problem', 'competitor', 'plan', 'title'] };
-var IDEA_KIND_OF = { 'Artikel TL industri': 'tl', 'Studi kasus': 'case', 'Optimasi artikel': 'opt' };
+  opt: ['url', 'keyword', 'problem', 'competitor', 'plan', 'title'], 'new': ['site', 'keyword', 'intent', 'gap', 'reader', 'module', 'title', 'data'] };
+var IDEA_KIND_OF = { 'Artikel TL industri': 'tl', 'Studi kasus': 'case', 'Optimasi artikel': 'opt', 'Artikel biasa': 'new', 'Artikel Lawencon': 'new' };
+var IDEA_NEW_LABEL = { intent: 'Kecocokan dengan pencarian', unique: 'Pembeda dari hasil teratas', cannibal: 'Tidak bentrok dengan artikel lain', data: 'Data & regulasi', aio: 'Peluang AI Overview' };
+var IDEA_NEW_FIELD_LABEL = { keyword: 'Keyword utama dan datanya', intent: 'Yang dicari orang', gap: 'Yang belum ada di hasil teratas', reader: 'Pembaca', module: 'Modul LinovHR yang relevan', title: 'Judul kerja', data: 'Data atau aturan pendukung' };
 /** Prompt AI Overview per industri (sama dengan tab "Prompt AIO Industri"); dipakai Claude untuk menilai peluang AIO. */
 var IDEA_PROMPTS = {"Startup": ["Software HR apa yang cocok untuk startup yang karyawannya bertambah cepat?","Bagaimana startup mengelola payroll, BPJS, dan PPh 21 tanpa tim finance yang besar?","Aplikasi absensi untuk startup dengan karyawan remote dan hybrid apa?","Apa tantangan HR terbesar di startup dan bagaimana HRIS membantu mengatasinya?","Kapan startup perlu mulai memakai HRIS, dan fitur apa yang wajib ada?"],"Teknologi": ["HRIS apa yang cocok untuk perusahaan teknologi dengan banyak tim proyek?","Bagaimana menghitung gaji dan tunjangan karyawan IT kontrak dan tetap dalam satu sistem?","Aplikasi absensi untuk perusahaan teknologi yang menerapkan jam kerja fleksibel apa?","Bagaimana perusahaan teknologi mengelola performa engineer dengan KPI atau OKR?","Fitur software HR apa yang penting untuk perusahaan IT dan software house?"],"Jasa Profesional": ["Software HR untuk firma konsultan, hukum, atau akuntan apa yang direkomendasikan?","Bagaimana menghitung payroll karyawan jasa profesional yang dibayar per proyek?","Aplikasi untuk mencatat jam kerja dan timesheet konsultan per klien apa?","Bagaimana perusahaan jasa profesional mengembangkan kompetensi dan jenjang karier karyawannya?","Apa yang perlu dicari dari HRIS untuk perusahaan jasa profesional?"],"Keuangan": ["HRIS apa yang aman untuk perusahaan keuangan seperti bank, asuransi, dan multifinance?","Software payroll yang memenuhi standar keamanan data industri keuangan apa?","Aplikasi absensi untuk kantor cabang bank yang tersebar di banyak kota apa?","Bagaimana perusahaan keuangan mengelola sertifikasi dan pelatihan wajib karyawan?","Kriteria memilih software HR untuk perusahaan yang diawasi OJK"],"Perhotelan": ["Software HR yang cocok untuk hotel dan resort apa?","Bagaimana menghitung gaji, service charge, dan lembur karyawan hotel?","Aplikasi untuk mengatur shift karyawan hotel yang beroperasi 24 jam apa?","Bagaimana hotel mengurangi turnover karyawan dengan sistem HR yang baik?","Fitur HRIS apa yang dibutuhkan grup hotel dengan banyak properti?"],"F&B": ["Aplikasi HR untuk restoran dan bisnis F&B dengan banyak outlet apa?","Bagaimana menghitung gaji karyawan restoran yang harian, part-time, dan tetap?","Aplikasi absensi dan jadwal shift untuk karyawan restoran apa yang bagus?","Bagaimana bisnis F&B mengatasi turnover karyawan yang tinggi?","Software HR apa yang cocok untuk bisnis franchise F&B?"],"Ritel": ["Software HR untuk perusahaan ritel dengan ratusan toko apa?","Bagaimana mengelola payroll karyawan toko yang mendapat komisi dan insentif penjualan?","Aplikasi absensi dan shift untuk karyawan toko ritel apa?","Bagaimana perusahaan ritel mengatur rotasi dan mutasi karyawan antar toko?","HRIS apa yang cocok untuk jaringan minimarket dan supermarket?"],"Kesehatan": ["Software HR untuk rumah sakit dan klinik apa yang direkomendasikan?","Bagaimana menghitung gaji dan jasa medis dokter serta perawat di rumah sakit?","Aplikasi pengaturan shift perawat dan tenaga medis rumah sakit apa?","Bagaimana rumah sakit memantau masa berlaku STR, SIP, dan sertifikasi tenaga kesehatan?","Fitur HRIS apa yang dibutuhkan rumah sakit?"],"Logistik": ["Software HR untuk perusahaan logistik dan ekspedisi apa?","Bagaimana menghitung gaji kurir dan sopir yang mendapat insentif per pengiriman?","Aplikasi absensi GPS untuk kurir dan sopir lapangan apa?","Bagaimana perusahaan logistik mengelola karyawan di banyak gudang dan hub?","HRIS apa yang cocok untuk perusahaan transportasi dan pergudangan?"],"Manufaktur": ["Software HR untuk pabrik manufaktur dengan ribuan karyawan apa?","Bagaimana menghitung lembur dan upah karyawan pabrik sesuai aturan ketenagakerjaan?","Aplikasi absensi dan shift untuk pabrik yang beroperasi 24 jam apa?","Bagaimana pabrik mengelola karyawan kontrak, harian, dan tetap sekaligus?","HRIS apa yang cocok untuk industri manufaktur di Indonesia?"],"Konstruksi": ["Software HR untuk perusahaan konstruksi dengan banyak proyek apa?","Bagaimana menghitung gaji pekerja proyek konstruksi yang harian dan borongan?","Aplikasi absensi untuk pekerja di lokasi proyek konstruksi apa?","Bagaimana perusahaan konstruksi mengelola sertifikasi K3 pekerjanya?","HRIS apa yang cocok untuk kontraktor di Indonesia?"],"Sektor Riil": ["Software HR untuk perusahaan sektor riil dengan banyak unit usaha apa?","Bagaimana mengelola payroll grup perusahaan dengan banyak entitas?","Aplikasi absensi untuk perusahaan dengan karyawan kantor, pabrik, dan lapangan sekaligus","Bagaimana grup usaha menyatukan data karyawan dari banyak anak perusahaan?","HRIS apa yang cocok untuk holding dan grup perusahaan?"],"Pertanian": ["Software HR untuk perusahaan agribisnis dan pertanian apa?","Bagaimana menghitung upah pekerja pertanian yang harian dan musiman?","Aplikasi absensi untuk pekerja lahan pertanian di daerah yang sinyalnya lemah apa?","Bagaimana perusahaan agribisnis mengelola tenaga kerja musiman?","HRIS apa yang cocok untuk industri pertanian di Indonesia?"],"Perkebunan": ["Software HR untuk perusahaan perkebunan sawit dan karet apa?","Bagaimana menghitung premi panen dan upah pekerja kebun?","Aplikasi absensi offline untuk pekerja perkebunan di daerah terpencil apa?","Bagaimana perusahaan perkebunan mengelola karyawan di banyak afdeling dan estate?","HRIS apa yang cocok untuk perusahaan perkebunan?"],"Pertambangan": ["Software HR untuk perusahaan tambang apa yang direkomendasikan?","Bagaimana menghitung gaji karyawan tambang dengan sistem roster dan tunjangan site?","Aplikasi untuk mengatur roster kerja karyawan tambang apa?","Bagaimana perusahaan tambang memantau sertifikasi K3 dan kompetensi operator?","HRIS apa yang cocok untuk industri pertambangan di Indonesia?"],"Minyak & Gas": ["Software HR untuk perusahaan minyak dan gas apa?","Bagaimana menghitung gaji pekerja offshore dengan sistem rotasi?","Aplikasi untuk mengatur jadwal rotasi crew offshore apa?","Bagaimana perusahaan migas mengelola sertifikasi keselamatan pekerja offshore?","HRIS apa yang cocok untuk industri migas di Indonesia?"],"Outsourcing": ["Software HR untuk perusahaan outsourcing dengan ribuan karyawan di banyak klien apa?","Bagaimana menghitung payroll karyawan outsourcing per klien dan per kontrak?","Aplikasi absensi untuk karyawan outsourcing yang ditempatkan di lokasi klien apa?","Bagaimana perusahaan outsourcing mengelola kontrak PKWT ribuan karyawan?","HRIS apa yang cocok untuk perusahaan penyedia tenaga kerja?"]};
 var IDEA_REVIEW_SCHEMA = { type: 'object', additionalProperties: false, required: ['verdict', 'summary', 'points', 'alts', 'questions', 'prompts'], properties: {
@@ -4651,12 +4653,20 @@ var IDEA_OPT_SCHEMA = { type: 'object', additionalProperties: false, required: [
   points: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'status', 'note'], properties: {
     key: { type: 'string', enum: ['diagnose', 'intent', 'plan', 'gap', 'aio'] }, status: { type: 'string', enum: ['kuat', 'pertajam', 'lemah'] }, note: { type: 'string' } } } },
   questions: { type: 'array', items: { type: 'string' } } } };
+var IDEA_NEW_SCHEMA = { type: 'object', additionalProperties: false, required: ['verdict', 'summary', 'points', 'questions', 'prompts'], properties: {
+  verdict: { type: 'string', enum: ['kuat', 'pertajam', 'ganti'] }, summary: { type: 'string' },
+  points: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['key', 'status', 'need', 'field', 'note', 'changed'], properties: {
+    key: { type: 'string', enum: ['intent', 'unique', 'cannibal', 'data', 'aio'] }, status: { type: 'string', enum: ['kuat', 'pertajam', 'lemah'] },
+    need: { type: 'string', enum: ['wajib', 'opsional', 'tidak'] }, field: { type: 'string', enum: ['keyword', 'intent', 'gap', 'reader', 'module', 'title', 'data', 'none'] },
+    note: { type: 'string' }, changed: { type: 'string' } } } },
+  questions: { type: 'array', items: { type: 'string' } }, prompts: { type: 'array', items: { type: 'string' } } } };
 var IDEA_REPLY_SCHEMA = { type: 'object', additionalProperties: false, required: ['reply'], properties: { reply: { type: 'string' } } };
 
 function ideaLoad_(me, taskId) {
   var t = aiLoadTask_(me, taskId);
-  if (!IDEA_KIND_OF[t.outKind]) throw new Error('Tahap ide hanya untuk task berjenis Artikel TL industri, Studi kasus, dan Optimasi artikel.');
+  if (!IDEA_KIND_OF[t.outKind]) throw new Error('Tahap ide hanya untuk task berjenis Artikel TL industri, Artikel biasa, Artikel Lawencon, Studi kasus, dan Optimasi artikel.');
   t.ideaKind = IDEA_KIND_OF[t.outKind];
+  if (t.ideaKind === 'new') t.ideaSite = t.outKind === 'Artikel Lawencon' ? 'lawencon' : 'linovhr';
   return t;
 }
 function ideaObj_(t) {
@@ -4665,7 +4675,8 @@ function ideaObj_(t) {
     skipped: !!i.skipped, skippedBy: i.skippedBy || '', fromBank: i.fromBank || '' };
 }
 function ideaClean_(f, kind) {
-  var o = {}; IDEA_FORM_KEYS[kind || 'tl'].forEach(function (k) { o[k] = String((f || {})[k] || '').trim().slice(0, ['title', 'reader', 'client', 'scale', 'permit', 'url', 'keyword'].indexOf(k) >= 0 ? 300 : k === 'data' ? 4000 : 2000); });
+  var o = {}; IDEA_FORM_KEYS[kind || 'tl'].forEach(function (k) { o[k] = String((f || {})[k] || '').trim().slice(0, ['title', 'reader', 'client', 'scale', 'permit', 'url', 'keyword', 'module'].indexOf(k) >= 0 ? 300 : k === 'data' ? 4000 : 2000); });
+  if (kind === 'new') o.site = o.site === 'lawencon' ? 'lawencon' : 'linovhr';
   return o;
 }
 function ideaOpen_(t, idea) {
@@ -4674,6 +4685,7 @@ function ideaOpen_(t, idea) {
   if (Number(t.stage || 1) >= 3) throw new Error('Brief sudah diajukan, jadi ide tidak bisa diubah lagi.');
 }
 function ideaPut_(me, t, idea, what) {
+  if (t.ideaSite && idea.form) idea.form.site = t.ideaSite;   // situs artikel task mengikuti jenis output-nya
   if (t._bank) {
     var upd = { idea: idea, title: bankTitle_(idea.form), updatedAt: new Date().toISOString() };
     fsMerge_('ideas/' + t.id, upd); log_(me, 'bank-' + what, t.id, '');
@@ -4696,7 +4708,72 @@ function ideaOptText_(f) {
   return 'URL artikel: ' + (f.url || '-') + '\nKeyword target & kondisi sekarang: ' + (f.keyword || '-') + '\nDiagnosis writer: ' + (f.problem || '-') +
     '\nKompetitor di atas & kelebihannya: ' + (f.competitor || '(belum diisi)') + '\nRencana perubahan: ' + (f.plan || '-') + '\nH1/judul baru: ' + (f.title || '(tidak berubah)');
 }
-function ideaText_(t, f) { return t.ideaKind === 'case' ? ideaCaseText_(f) : t.ideaKind === 'opt' ? ideaOptText_(f) : ideaFormText_(f); }
+function ideaNewText_(f) {
+  return 'Situs: ' + ideaSiteName_(f.site) + '\nKeyword utama & data dari writer: ' + (f.keyword || '-') + '\nYang dicari orang: ' + (f.intent || '-') +
+    '\nYang belum ada di hasil teratas: ' + (f.gap || '-') + '\nPembaca: ' + (f.reader || '-') + '\nModul LinovHR yang relevan: ' + (f.module || '-') +
+    '\nJudul kerja: ' + (f.title || '-') + '\nData/regulasi pendukung: ' + (f.data || '(belum ada)');
+}
+function ideaSiteName_(site) { return site === 'lawencon' ? 'lawencon.com' : 'linovhr.com'; }
+function ideaNewSys_(site) {
+  return 'Anda SEO editor senior untuk blog ' + ideaSiteName_(site) + (site === 'lawencon' ? '' : ' (software HRIS & payroll Indonesia)') + ' dan rekan brainstorming writer. ' +
+    'Anda menilai USULAN ARTIKEL BARU dari keyword yang belum punya halaman di situs ini, SEBELUM brief dibuat. Bersikap kritis dan jujur, jangan memuji berlebihan. ' +
+    'Jangan mengarang angka volume, ranking, atau isi hasil pencarian; bila perlu data, minta writer mengeceknya. Gunakan bahasa Indonesia yang ringkas, sapaan "Anda".';
+}
+/** Artikel di situs yang sama (judul + URL) untuk mengecek bentrok keyword / kanibalisasi. */
+function ideaSiteArticles_(t, site) {
+  var lw = site === 'lawencon', out = [];
+  try {
+    fsList_('tasks').forEach(function (x) {
+      if (x._id === t.id || x.type !== 'Artikel') return;
+      if (lw !== (x.outKind === 'Artikel Lawencon')) return;
+      var title = (x.idea && x.idea.form && x.idea.form.title) || x.task || '';
+      out.push(String(title).slice(0, 160) + (x.liveUrl ? ' (' + x.liveUrl + ')' : '') + (x.status === 'Done' ? '' : ' [sedang dikerjakan]'));
+    });
+  } catch (e) { /* abaikan */ }
+  try {
+    fsList_('ideas').filter(function (x) { return x._id !== t.id && x.kind === 'new' && ((x.idea && x.idea.form && x.idea.form.site) === 'lawencon') === lw && x.status !== 'Ditolak' && x.status !== 'Dipakai'; })
+      .slice(0, 30).forEach(function (x) { var f = (x.idea && x.idea.form) || {}; out.push('[usulan Bank Ide oleh ' + (x.authorName || x.author) + '] ' + (f.title || '') + (f.keyword ? ' (keyword: ' + String(f.keyword).slice(0, 80) + ')' : '')); });
+  } catch (e) { /* abaikan */ }
+  return out.slice(-120);
+}
+function ideaNewReview_(me, t, idea) {
+  var f = idea.form; if (t.ideaSite) f.site = t.ideaSite;
+  if (f.keyword.length < 3 || f.intent.length < 20) throw new Error('Isi dulu keyword utama dan yang dicari orang (minimal 20 karakter).');
+  var st = aiSettings_(), prev = idea.reviews[idea.reviews.length - 1], n = idea.reviews.length + 1;
+  var changed = prev ? PTLogic.ideaChanged(prev.form, f, PTLogic.IDEA_NEW_KEYS) : null, arts = ideaSiteArticles_(t, f.site);
+  var sys = ideaNewSys_(f.site) + '\n\n' + IDEA_NEW_RULES +
+    '\nINI CEK KE-' + n + '. ' + (n >= 3 ? 'Mulai cek ke-3: hanya boleh memberi catatan WAJIB; catatan lain tandai "opsional". ' : '') +
+    (n >= PTLogic.IDEA_TL_READY_AT ? 'Ini sudah sesudah cek ke-4: bila tidak ada aspek "lemah", ide dinyatakan siap dibuatkan brief, dan catatan Anda menjadi daftar tugas writer saat menulis. ' : '') +
+    '\n\nFORMAT JSON: "points" berisi 5 aspek (intent, unique, cannibal, data, aio), masing-masing "status" (kuat/pertajam/lemah), "need" (wajib/opsional; "tidak" bila kuat), ' +
+    '"field" (kolom yang harus diubah: keyword, intent=Yang dicari orang, gap=Yang belum ada di hasil teratas, reader=Pembaca, module=Modul LinovHR, title=Judul kerja, data; "none" bila kuat), ' +
+    '"note" (≤ 45 kata: masalahnya dalam satu kalimat, lalu contoh arah perbaikan; bila kuat cukup alasan singkatnya), ' +
+    '"changed" (HANYA bila aspek yang di cek sebelumnya "kuat" sekarang turun: sebutkan perubahan isi kolom penyebabnya; selain itu kosong). ' +
+    '"verdict": "kuat" bila tidak ada lemah dan tidak ada WAJIB; "ganti" bila keyword bentrok langsung dengan artikel yang sudah ada atau maksud pencariannya keliru total; selain itu "pertajam". "summary" 1–2 kalimat. ' +
+    (n === 1 ? '"questions": maksimal 2 hal yang perlu dicek writer di hasil pencarian (bukan menambah cakupan). ' : '"questions": kosongkan. ') +
+    '"prompts": 1–2 pertanyaan utama di balik keyword yang harus dijawab langsung oleh artikel (boleh kosong). Jawab HANYA JSON.';
+  var user = 'USULAN ARTIKEL BARU (versi terbaru)\n' + ideaNewText_(f) + (t.industry ? '\nIndustri (opsional): ' + t.industry : '') +
+    '\n\nARTIKEL YANG SUDAH ADA / SEDANG DIKERJAKAN DI ' + ideaSiteName_(f.site).toUpperCase() + ' (cek bentrok keyword terhadap daftar ini; daftar hanya berisi artikel yang tercatat di tracker)\n' +
+    (arts.length ? arts.map(function (x) { return '- ' + x; }).join('\n') : '(belum ada)') +
+    (prev ? '\n\n' + ideaTlHistory_(idea.reviews) +
+      '\n\nKOLOM YANG BERUBAH SEJAK CEK KE-' + (n - 1) + ': ' + (changed === null ? '(tidak diketahui)' : changed.length ? changed.map(function (k) { return IDEA_NEW_FIELD_LABEL[k] || k; }).join(', ') : 'tidak ada') +
+      '\nDISKUSI TERAKHIR\n' + idea.chat.slice(-6).map(function (m) { return (m.role === 'ai' ? 'Claude: ' : 'Writer: ') + m.text; }).join('\n') : '');
+  var r = aiCall_(st.models.idea || st.models.brief, sys, user, 2500, st, 'idea', IDEA_NEW_SCHEMA);
+  var j = r.json; if (!j || !j.verdict) throw aiUnreadable_(r);
+  var ok = function (v, list, d) { return list.indexOf(v) >= 0 ? v : d; };
+  var raw = (j.points || []).filter(function (p) { return IDEA_NEW_LABEL[p.key]; }).slice(0, 5).map(function (p) {
+    return { key: p.key, label: IDEA_NEW_LABEL[p.key], status: ok(p.status, ['kuat', 'pertajam', 'lemah'], 'pertajam'), need: ok(p.need, ['wajib', 'opsional', 'tidak'], 'opsional'),
+      field: p.field === 'none' ? '' : p.field, note: String(p.note || '').slice(0, 400), changed: String(p.changed || '').slice(0, 200) }; });
+  var set = PTLogic.ideaTlSettle({ kind: 'new', points: raw, prev: prev, changed: changed, n: n, verdict: ok(j.verdict, ['kuat', 'pertajam', 'ganti'], 'pertajam') });
+  var rv = { at: new Date().toISOString(), by: me.username, model: r.model, cost: Math.round(r.cost * 1e5) / 1e5, n: n,
+    verdict: set.verdict, ready: set.ready, forced: set.forced, tasks: set.tasks, summary: String(j.summary || '').slice(0, 400), points: set.points,
+    form: JSON.parse(JSON.stringify(f)), alts: [],
+    questions: (n === 1 ? (j.questions || []) : []).slice(0, 2).map(function (q) { return String(q).slice(0, 250); }),
+    prompts: (j.prompts || []).slice(0, 2).map(function (q) { return String(q).slice(0, 200); }) };
+  if (set.forced) rv.summary = 'Siap dibuatkan brief: sudah lewat cek ke-4 dan tidak ada aspek lemah. Catatan yang tersisa jadi daftar tugas saat menulis.';
+  idea.reviews.push(rv);
+  return ideaPut_(me, t, idea, 'review');
+}
+function ideaText_(t, f) { return t.ideaKind === 'case' ? ideaCaseText_(f) : t.ideaKind === 'opt' ? ideaOptText_(f) : t.ideaKind === 'new' ? ideaNewText_(f) : ideaFormText_(f); }
 function ideaFormText_(f) {
   return 'Masalah industri: ' + (f.problem || '-') + '\nAlasan (kenapa sekarang, siapa yang merasakan): ' + (f.reason || '-') + '\nSudut pandang / argumen utama: ' + (f.angle || '-') +
     '\nPembaca utama: ' + (f.reader || '-') + '\nJudul kerja: ' + (f.title || '-') + '\nData/regulasi pendukung: ' + (f.data || '(belum ada)');
@@ -4729,6 +4806,7 @@ function ideaReview_(me, b) {
   idea.form = ideaClean_(b.form || idea.form, t.ideaKind);
   if (t.ideaKind === 'case') return ideaCaseReview_(me, t, idea);
   if (t.ideaKind === 'opt') return ideaOptReview_(me, t, idea);
+  if (t.ideaKind === 'new') return ideaNewReview_(me, t, idea);
   if (idea.form.problem.length < 20 || idea.form.angle.length < 20) throw new Error('Isi dulu masalah industri dan sudut pandang (minimal 20 karakter).');
   var st = aiSettings_(), c = ideaContext_(t), prev = idea.reviews[idea.reviews.length - 1], n = idea.reviews.length + 1;
   var changed = prev ? PTLogic.ideaChanged(prev.form, idea.form) : null;
@@ -4776,6 +4854,15 @@ function ideaTlHistory_(reviews) {
   }).join('\n');
 }
 /** Spesifikasi reviewer ide TL dari admin (Wisnu, 30 Nov 2026). Tujuan: layak dibuatkan brief, bukan menyempurnakan artikel. */
+var IDEA_RULES_COMMON = 'KONSISTENSI ANTAR-CEK: baca catatan cek sebelumnya dulu. Aspek yang sudah "kuat" tidak boleh turun kecuali kolom terkaitnya berubah; bila turun, isi "changed" dengan perubahan penyebabnya. ' +
+  'Dilarang memberi saran yang bertentangan dengan saran cek sebelumnya. Catatan yang sudah diperbaiki tidak boleh diganti catatan baru pada aspek yang sama, kecuali masalah barunya WAJIB (menghalangi brief).\n' +
+  'STANDAR DATA: anggap Anda tidak membuka tautan. Data yang lengkap (sumber, tautan, nomor pasal/halaman, tanggal cek) dianggap sudah diverifikasi writer. ' +
+  'Jangan menurunkan status dengan alasan "verifikasi ulang saat terbit"; tulis sebagai catatan opsional. Berita media berlabel "konteks, bukan dasar hukum" diterima. ' +
+  'Studi kasus/jurnal lokal berlabel "ilustrasi, bukan tren sektor" diterima; jangan menuntut data prevalensi nasional bila ide tidak mengklaim tren nasional. Angka berlabel "ilustrasi/fiktif" diterima. ' +
+  'Jangan menuntut tafsiran hukum, praktik instansi yang tidak dipublikasikan, atau hal yang perlu konfirmasi tim legal (kebijakan internal melarang memasukkannya ke form); bila ada wilayah abu-abu, cukup sarankan ide membatasi ruang lingkupnya.\n' +
+  'RUANG LINGKUP: jangan menyarankan topik, pembaca, atau komponen baru. Saran harus memangkas, mempertegas, atau membatasi klaim, bukan menambah isi.\n' +
+  'FORMAT CATATAN: maksimal 1 catatan per aspek; sebut kolom yang harus diubah, masalahnya dalam satu kalimat, dan contoh arah perbaikan. ' +
+  'Tandai WAJIB (menghalangi brief dibuat) atau OPSIONAL (bisa ditangani writer saat menulis). Aspek "lemah" selalu WAJIB. Catatan OPSIONAL tidak memengaruhi status keseluruhan.';
 var IDEA_TL_RULES = 'TUJUAN: menilai apakah ide LAYAK DIBUATKAN BRIEF, bukan menyempurnakan artikel final. Konsisten antar-cek dan tutup penilaian secepat mungkin.\n' +
   'KRITERIA "KUAT" (tetap, tidak berubah antar-cek):\n' +
   '- fit (Kecocokan dengan industri): masalah memakai istilah, proses, atau aturan khas industri ini, bukan masalah HR umum yang diberi label industri.\n' +
@@ -4783,17 +4870,21 @@ var IDEA_TL_RULES = 'TUJUAN: menilai apakah ide LAYAK DIBUATKAN BRIEF, bukan men
   '- unique (Pembeda): ada SATU sudut tegas yang tidak sama dengan artikel lain di daftar internal. Satu sudut tegas sudah cukup; jangan minta sudut tambahan.\n' +
   '- data (Data & regulasi): setiap klaim utama punya sumber dengan tautan; pasal disebut nomornya (dan halaman PDF bila ada); status aturan disertai tanggal cek.\n' +
   '- aio (Peluang AI Overview): ide menjawab langsung minimal 1 pertanyaan utama yang relevan dengan topiknya.\n' +
-  'KONSISTENSI ANTAR-CEK: baca catatan cek sebelumnya dulu. Aspek yang sudah "kuat" tidak boleh turun kecuali kolom terkaitnya berubah; bila turun, isi "changed" dengan perubahan penyebabnya. ' +
-  'Dilarang memberi saran yang bertentangan dengan saran cek sebelumnya. Catatan yang sudah diperbaiki tidak boleh diganti catatan baru pada aspek yang sama, kecuali masalah barunya WAJIB (menghalangi brief).\n' +
-  'STANDAR DATA: anggap Anda tidak membuka tautan. Data yang lengkap (sumber, tautan, nomor pasal/halaman, tanggal cek) dianggap sudah diverifikasi writer. ' +
-  'Jangan menurunkan status dengan alasan "verifikasi ulang saat terbit"; tulis sebagai catatan opsional. Berita media berlabel "konteks, bukan dasar hukum" diterima. ' +
-  'Studi kasus/jurnal lokal berlabel "ilustrasi, bukan tren sektor" diterima; jangan menuntut data prevalensi nasional bila ide tidak mengklaim tren nasional. Angka berlabel "ilustrasi/fiktif" diterima. ' +
-  'Jangan menuntut tafsiran hukum, praktik instansi yang tidak dipublikasikan, atau hal yang perlu konfirmasi tim legal (kebijakan internal melarang memasukkannya ke form); bila ada wilayah abu-abu, cukup sarankan ide membatasi ruang lingkupnya.\n' +
   'AI OVERVIEW: nilai hanya terhadap 1–2 prompt yang paling relevan dengan topik ide. Prompt industri di luar topik ide tidak boleh menurunkan status. ' +
   'Satu kalimat di akhir Sudut pandang tentang kebutuhan sistem/HRIS sebagai konsekuensi argumen diperbolehkan dan bukan promosi.\n' +
-  'RUANG LINGKUP: jangan menyarankan topik, pembaca, atau komponen baru. Saran harus memangkas, mempertegas, atau membatasi klaim, bukan menambah isi.\n' +
-  'FORMAT CATATAN: maksimal 1 catatan per aspek; sebut kolom yang harus diubah, masalahnya dalam satu kalimat, dan contoh arah perbaikan. ' +
-  'Tandai WAJIB (menghalangi brief dibuat) atau OPSIONAL (bisa ditangani writer saat menulis). Aspek "lemah" selalu WAJIB. Catatan OPSIONAL tidak memengaruhi status keseluruhan.';
+  IDEA_RULES_COMMON;
+
+/** Reviewer ide Artikel baru (SEO dari keyword baru): kriteria sendiri, aturan konsistensi/data/ruang lingkup/format sama dengan TL. */
+var IDEA_NEW_RULES = 'TUJUAN: menilai apakah ide ARTIKEL BARU LAYAK DIBUATKAN BRIEF, bukan menyempurnakan artikel final. Konsisten antar-cek dan tutup penilaian secepat mungkin.\n' +
+  'KRITERIA "KUAT" (tetap, tidak berubah antar-cek):\n' +
+  '- intent (Kecocokan dengan pencarian): isi yang direncanakan menjawab yang dicari orang di keyword utama (jenis konten, kedalaman, contoh), untuk pembaca yang disebut.\n' +
+  '- unique (Pembeda dari hasil teratas): ada SATU hal tegas yang belum dimiliki hasil teratas (contoh hitungan, aturan terbaru, template, kasus khusus). Satu pembeda tegas sudah cukup.\n' +
+  '- cannibal (Tidak bentrok dengan artikel lain): keyword dan maksud pencarian tidak sama dengan artikel di daftar situs yang diberikan. Bila mirip, sebut judul artikel yang bentrok dan sarankan pembatasan sudut atau menggabungkan ke artikel itu (optimasi), bukan artikel baru.\n' +
+  '- data (Data & regulasi): setiap klaim utama punya sumber dengan tautan; pasal disebut nomornya; status aturan disertai tanggal cek. Untuk topik yang tidak memerlukan regulasi atau data, cukup tidak ada klaim tanpa sumber.\n' +
+  '- aio (Peluang AI Overview): ide menjawab langsung minimal 1 pertanyaan utama di balik keyword dengan jawaban yang mudah dikutip (definisi singkat, rumus, langkah, tabel).\n' +
+  'Anda tidak punya data volume atau posisi pencarian; jangan menilai volume atau KD yang ditulis writer, dan jangan mengarang data pencarian.\n' +
+  'Menyebut modul LinovHR yang relevan di CTA dan internal link diperbolehkan dan bukan promosi.\n' +
+  IDEA_RULES_COMMON;
 /** Ringkasan artikel live (khusus linovhr.com / lawencon.com) untuk review rencana optimasi. */
 function ideaLivePage_(url) {
   url = String(url || '').trim();
@@ -4863,9 +4954,9 @@ function ideaReply_(me, b) {
   if (idea.chat.filter(function (m) { return m.role === 'user' && !m.admin; }).length >= IDEA_MAX_REPLY) throw new Error('Kuota balasan (' + IDEA_MAX_REPLY + '×) untuk task ini sudah habis.');
   if (b.form) idea.form = ideaClean_(b.form, t.ideaKind);
   var st = aiSettings_(), c = ideaContext_(t), rv = idea.reviews[idea.reviews.length - 1];
-  var sys = (t.ideaKind === 'opt' ? 'Anda SEO editor senior untuk blog linovhr.com dan rekan brainstorming writer untuk rencana optimasi artikel. Jangan mengarang angka ranking atau volume. Gunakan bahasa Indonesia yang ringkas, sapaan "Anda".' : t.ideaKind === 'case' ? 'Anda editor senior studi kasus pelanggan untuk blog linovhr.com (software HRIS & payroll Indonesia) dan rekan brainstorming writer. Jangan mengarang angka atau fakta klien. Gunakan bahasa Indonesia yang ringkas, sapaan "Anda".' : ideaSystem_(c.ind)) + '\n\nSekarang Anda berdiskusi dengan writer tentang ide ini. Jawab pesan terakhir writer (maksimal 280 kata), tetap kritis, ' +
-    (t.ideaKind === 'opt' ? 'beri contoh konkret untuk artikel ini' : 'beri contoh konkret untuk industri ' + c.ind) + '. Bila writer memberi informasi baru yang mengubah penilaian, katakan apa yang berubah. ' + IDEA_WEB_RULES + IDEA_SOLVE_RULES +
-    (t.ideaKind === 'tl' ? 'Ikuti standar reviewer ide TL: tujuan ide layak dibuatkan brief, bukan artikel sempurna; jangan menyarankan topik, pembaca, atau komponen baru (saran harus memangkas, mempertegas, atau membatasi klaim); jangan bertentangan dengan catatan cek sebelumnya; data berlabel "ilustrasi", "konteks, bukan dasar hukum", atau lengkap dengan tautan, pasal, dan tanggal cek dianggap cukup; jangan menuntut tafsiran hukum atau konfirmasi tim legal. ' : '') +
+  var sys = (t.ideaKind === 'new' ? ideaNewSys_(t.ideaSite || idea.form.site) : t.ideaKind === 'opt' ? 'Anda SEO editor senior untuk blog linovhr.com dan rekan brainstorming writer untuk rencana optimasi artikel. Jangan mengarang angka ranking atau volume. Gunakan bahasa Indonesia yang ringkas, sapaan "Anda".' : t.ideaKind === 'case' ? 'Anda editor senior studi kasus pelanggan untuk blog linovhr.com (software HRIS & payroll Indonesia) dan rekan brainstorming writer. Jangan mengarang angka atau fakta klien. Gunakan bahasa Indonesia yang ringkas, sapaan "Anda".' : ideaSystem_(c.ind)) + '\n\nSekarang Anda berdiskusi dengan writer tentang ide ini. Jawab pesan terakhir writer (maksimal 280 kata), tetap kritis, ' +
+    (t.ideaKind === 'opt' || t.ideaKind === 'new' ? 'beri contoh konkret untuk artikel ini' : 'beri contoh konkret untuk industri ' + c.ind) + '. Bila writer memberi informasi baru yang mengubah penilaian, katakan apa yang berubah. ' + IDEA_WEB_RULES + IDEA_SOLVE_RULES +
+    (t.ideaKind === 'tl' || t.ideaKind === 'new' ? 'Ikuti standar reviewer ide: tujuan ide layak dibuatkan brief, bukan artikel sempurna; jangan menyarankan topik, pembaca, atau komponen baru (saran harus memangkas, mempertegas, atau membatasi klaim); jangan bertentangan dengan catatan cek sebelumnya; data berlabel "ilustrasi", "konteks, bukan dasar hukum", atau lengkap dengan tautan, pasal, dan tanggal cek dianggap cukup; jangan menuntut tafsiran hukum atau konfirmasi tim legal. ' : '') +
     'Tanpa em dash.';
   var user = 'INDUSTRI: ' + c.ind + '\n\nUSULAN IDE TERBARU\n' + ideaText_(t, idea.form) +
     '\n\nREVIEW TERAKHIR ANDA: ' + rv.verdict + ' — ' + rv.summary + '\n' + rv.points.map(function (p) { return '- ' + p.label + ' (' + p.status + '): ' + p.note; }).join('\n') +
@@ -4907,7 +4998,7 @@ function ideaAsk_(me, b) {
   if (text.length < 3) throw new Error('Tulis pesan dulu.');
   if (idea.chat.filter(function (m) { return m.admin; }).length >= IDEA_MAX_ADMIN) throw new Error('Kuota diskusi admin (' + IDEA_MAX_ADMIN + '×) untuk ide ini sudah habis.');
   var st = aiSettings_(), c = ideaContext_(t), rv = idea.reviews[idea.reviews.length - 1];
-  var sys = (t.ideaKind === 'opt' ? 'Anda SEO editor senior untuk blog linovhr.com. Jangan mengarang angka ranking atau volume.' : t.ideaKind === 'case' ? 'Anda editor senior studi kasus pelanggan untuk blog linovhr.com (software HRIS & payroll Indonesia). Jangan mengarang angka atau fakta klien.' : ideaSystem_(c.ind)) +
+  var sys = (t.ideaKind === 'new' ? ideaNewSys_(t.ideaSite || idea.form.site) : t.ideaKind === 'opt' ? 'Anda SEO editor senior untuk blog linovhr.com. Jangan mengarang angka ranking atau volume.' : t.ideaKind === 'case' ? 'Anda editor senior studi kasus pelanggan untuk blog linovhr.com (software HRIS & payroll Indonesia). Jangan mengarang angka atau fakta klien.' : ideaSystem_(c.ind)) +
     '\n\nSekarang Anda berdiskusi dengan ADMIN, yaitu lead konten yang menilai ide writer (bukan penulis ide). Admin bisa menyanggah penilaian Anda, memberi data pembanding, atau bertanya. ' +
     'Tanggapi dengan jujur: bila sanggahan atau datanya masuk akal, akui dan jelaskan apa yang berubah pada penilaian Anda; bila tidak, pertahankan pendapat Anda dengan alasan yang jelas. Jangan sekadar setuju agar menyenangkan. ' +
     IDEA_WEB_RULES + IDEA_SOLVE_RULES +
@@ -5025,7 +5116,9 @@ function docLibrary_(ind) {
 }
 // ---------- Bank Ide: brainstorming topik tanpa task (koleksi ideas/) ----------
 // Status: Draft → Diajukan → Disetujui / Revisi / Ditolak → Dipakai (jadi task). Review & diskusi Claude memakai fungsi tahap ide yang sama.
-var BANK_KIND_OUT = { tl: 'Artikel TL industri', 'case': 'Studi kasus', opt: 'Optimasi artikel' };
+var BANK_KIND_OUT = { tl: 'Artikel TL industri', 'case': 'Studi kasus', opt: 'Optimasi artikel', 'new': 'Artikel biasa' };
+/** Jenis output task dari ide Bank Ide (Artikel baru untuk lawencon.com = Artikel Lawencon). */
+function bankOutKind_(d) { return d.kind === 'new' && d.idea && d.idea.form && d.idea.form.site === 'lawencon' ? 'Artikel Lawencon' : BANK_KIND_OUT[d.kind]; }
 var BANK_EDITABLE = ['Draft', 'Revisi'];
 function bankTitle_(f) { f = f || {}; return String(f.title || f.client || f.url || f.problem || f.before || '').trim().slice(0, 200); }
 function bankOut_(d) { var o = {}; Object.keys(d || {}).forEach(function (k) { if (k !== '_id' && k !== '_doc') o[k] = d[k]; }); o.id = d._id || d.id; return o; }
@@ -5035,15 +5128,15 @@ function bankLoad_(me, id) {
   var d = bankGet_(id);
   if (me.role !== 'admin' && d.author !== me.username) throw new Error('Hanya pengusul ide dan admin yang bisa mengubah ide ini.');
   if (!BANK_KIND_OUT[d.kind]) throw new Error('Jenis ide tidak dikenal');
-  return { id: d._id, _bank: true, _doc: d, status: d.status || 'Draft', outKind: BANK_KIND_OUT[d.kind], ideaKind: d.kind, industry: d.industry || '', idea: d.idea || {}, stage: 1, type: 'Artikel' };
+  return { id: d._id, _bank: true, _doc: d, status: d.status || 'Draft', outKind: bankOutKind_(d), ideaKind: d.kind, industry: d.industry || '', idea: d.idea || {}, stage: 1, type: 'Artikel' };
 }
 function ideaTarget_(me, b) { return b.ideaId ? bankLoad_(me, b.ideaId) : ideaLoad_(me, b.taskId); }
 function bankList_() { return { ideas: fsList_('ideas').map(bankOut_) }; }
 function bankSave_(me, b) {
   var d = b.item || {}, kind = String(d.kind || ''), now = new Date().toISOString();
-  if (!BANK_KIND_OUT[kind]) throw new Error('Pilih jenis ide: Artikel TL industri, Studi kasus, atau Optimasi artikel.');
-  var ind = String(d.industry || '').trim().slice(0, 60);
-  if (kind !== 'opt' && !ind) throw new Error('Pilih industri untuk ide ini.');
+  if (!BANK_KIND_OUT[kind]) throw new Error('Pilih jenis ide: Artikel TL industri, Artikel baru, Studi kasus, atau Optimasi artikel.');
+  var ind = kind === 'opt' ? '' : String(d.industry || '').trim().slice(0, 60);
+  if ((kind === 'tl' || kind === 'case') && !ind) throw new Error('Pilih industri untuk ide ini.');
   if (!d.id) {
     var id = 'I' + newId_().slice(1);
     var doc = { kind: kind, industry: ind, author: me.username, authorName: me.name || me.username, status: 'Draft',
@@ -5104,6 +5197,7 @@ function bankUse_(me, b) {
     if (ti.final || ti.skipped) throw new Error('Ide task ini sudah final.');
     if (Number(t.stage || 1) >= 3) throw new Error('Brief sudah diajukan, jadi ide tidak bisa diganti.');
     if (IDEA_KIND_OF[t.outKind] !== d.kind) throw new Error('Jenis ide tidak sama dengan jenis task.');
+    if (d.kind === 'new' && ((d.idea && d.idea.form && d.idea.form.site) === 'lawencon') !== (t.outKind === 'Artikel Lawencon')) throw new Error('Situs ide (linovhr.com / lawencon.com) tidak sama dengan jenis task.');
   }
   if (d.status === 'Dipakai' && d.taskId && d.taskId !== t._id) throw new Error('Ide ini sudah dipakai di task lain.');
   var now = new Date().toISOString(), i = d.idea || {};
@@ -5115,6 +5209,7 @@ function bankUse_(me, b) {
 /** Ide yang difinalkan di dalam task ikut disimpan ke Bank Ide (status Dipakai), supaya semua ide tim ada di satu tempat. */
 function bankMirror_(me, t, idea) {
   var now = new Date().toISOString(), id = idea.fromBank, old = id ? fsGet_('ideas/' + id) : null;
+  if (t.ideaKind === 'new') idea.form.site = t.outKind === 'Artikel Lawencon' ? 'lawencon' : 'linovhr';
   var doc = { kind: t.ideaKind, industry: t.ideaKind === 'opt' ? '' : String(t.industry || '').slice(0, 60), status: 'Dipakai', taskId: t.id,
     idea: { form: idea.form, reviews: idea.reviews, chat: idea.chat }, title: bankTitle_(idea.form), usedAt: now, updatedAt: now };
   if (old) { if (old.taskId && old.taskId !== t.id) old = null; }
@@ -5682,19 +5777,23 @@ function aiSaveSettings_(me, s) {
    * tanpa aspek lemah = "Siap dibuatkan brief" dan sisa catatan jadi daftar tugas writer. */
   var IDEA_TL_KEYS = ['problem', 'reason', 'angle', 'reader', 'title', 'data'];
   var IDEA_TL_FIELDS = { fit: ['problem'], logic: ['problem', 'reason', 'angle', 'reader'], unique: ['angle', 'title'], data: ['data', 'reason'], aio: ['angle', 'title', 'problem'] };
+  // Artikel baru (SEO dari keyword baru): aturan reviewer yang sama, aspek & kolomnya berbeda.
+  var IDEA_NEW_KEYS = ['keyword', 'intent', 'gap', 'reader', 'module', 'title', 'data'];
+  var IDEA_NEW_FIELDS = { intent: ['keyword', 'intent', 'reader'], unique: ['gap', 'title'], cannibal: ['keyword', 'title', 'intent'], data: ['data', 'gap'], aio: ['intent', 'title', 'keyword'] };
   var IDEA_TL_READY_AT = 5;
-  function ideaChanged(prevForm, form) {
+  function ideaChanged(prevForm, form, keys) {
     if (!prevForm) return null;
-    return IDEA_TL_KEYS.filter(function (k) { return String(prevForm[k] || '').trim() !== String((form || {})[k] || '').trim(); });
+    return (keys || IDEA_TL_KEYS).filter(function (k) { return String(prevForm[k] || '').trim() !== String((form || {})[k] || '').trim(); });
   }
   function ideaTlSettle(o) {
+    var FIELDS = o.kind === 'new' ? IDEA_NEW_FIELDS : IDEA_TL_FIELDS, KEYS = o.kind === 'new' ? IDEA_NEW_KEYS : IDEA_TL_KEYS;
     var prevPts = {};
     ((o.prev && o.prev.points) || []).forEach(function (p) { prevPts[p.key] = p; });
     var changed = o.changed;
-    var pts = (o.points || []).filter(function (p) { return IDEA_TL_FIELDS[p.key]; }).map(function (p) {
-      var q = { key: p.key, label: p.label, status: p.status, note: p.note || '', need: p.need, field: IDEA_TL_KEYS.indexOf(p.field) >= 0 ? p.field : '', changed: p.changed || '' };
+    var pts = (o.points || []).filter(function (p) { return FIELDS[p.key]; }).map(function (p) {
+      var q = { key: p.key, label: p.label, status: p.status, note: p.note || '', need: p.need, field: KEYS.indexOf(p.field) >= 0 ? p.field : '', changed: p.changed || '' };
       var pp = prevPts[p.key];
-      if (pp && pp.status === 'kuat' && changed && !IDEA_TL_FIELDS[p.key].some(function (k) { return changed.indexOf(k) >= 0; })) {
+      if (pp && pp.status === 'kuat' && changed && !FIELDS[p.key].some(function (k) { return changed.indexOf(k) >= 0; })) {
         q.status = 'kuat'; q.note = pp.note || q.note; q.field = ''; q.changed = ''; q.locked = true;
       }
       if (q.status === 'kuat') q.need = 'tidak';
@@ -5712,7 +5811,7 @@ function aiSaveSettings_(me, s) {
     return { points: pts, verdict: verdict, ready: ready, forced: ready && wajib, tasks: tasks };
   }
   return {
-    IDEA_TL_FIELDS: IDEA_TL_FIELDS, IDEA_TL_READY_AT: IDEA_TL_READY_AT, ideaChanged: ideaChanged, ideaTlSettle: ideaTlSettle,
+    IDEA_TL_FIELDS: IDEA_TL_FIELDS, IDEA_NEW_FIELDS: IDEA_NEW_FIELDS, IDEA_NEW_KEYS: IDEA_NEW_KEYS, IDEA_TL_READY_AT: IDEA_TL_READY_AT, ideaChanged: ideaChanged, ideaTlSettle: ideaTlSettle,
     WORK: WORK, GRACE_MS: GRACE_MS, STAGES: STAGES, REVIEW_STAGES: REVIEW_STAGES, STAGE_STATUS: STAGE_STATUS,
     isArticle: isArticle, isRequest: isRequest, members: members, isOn: isOn, requestKpi: requestKpi, evaluateRequest: evaluateRequest, requestSummary: requestSummary, stageOf: stageOf, workMs: workMs, stageLog: stageLog, articleKpi: articleKpi, humanWork: humanWork,
     DEFAULT_START: DEFAULT_START, DEFAULT_END: DEFAULT_END, OVERPERFORM_RATIO: OVERPERFORM_RATIO,

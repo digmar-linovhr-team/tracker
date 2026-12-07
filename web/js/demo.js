@@ -361,10 +361,11 @@ function reqAction(s, me, id, act, p) {
 function demoIdea(s, a, b, me, tOver) {
   const t = tOver || s.tasks.find((x) => x.id === b.taskId && (me.role === 'admin' || onTask(x, me.username)));
   if (!t) throw new Error('Task tidak ditemukan');
-  if (t.type !== 'Artikel' || !['Artikel TL industri', 'Studi kasus', 'Optimasi artikel'].includes(t.outKind)) throw new Error('Tahap ide hanya untuk task Artikel TL industri, Studi kasus, dan Optimasi artikel.');
-  const isCase = t.outKind === 'Studi kasus', isOpt = t.outKind === 'Optimasi artikel';
+  if (t.type !== 'Artikel' || !DEMO_IDEA_OUTS.includes(t.outKind)) throw new Error('Tahap ide hanya untuk task Artikel TL industri, Artikel biasa, Artikel Lawencon, Studi kasus, dan Optimasi artikel.');
+  const isCase = t.outKind === 'Studi kasus', isOpt = t.outKind === 'Optimasi artikel', isNew = t.outKind === 'Artikel biasa' || t.outKind === 'Artikel Lawencon';
+  const siteOf = t.outKind === 'Artikel Lawencon' ? 'lawencon' : 'linovhr';
   const idea = t.idea = Object.assign({ form: {}, reviews: [], chat: [] }, t.idea || {});
-  const clean = (f) => { const o = {}; (isOpt ? ['url', 'keyword', 'problem', 'competitor', 'plan', 'title'] : isCase ? ['client', 'scale', 'before', 'solution', 'result', 'permit', 'title'] : ['problem', 'reason', 'angle', 'reader', 'title', 'data']).forEach((k) => { o[k] = String((f || {})[k] || '').trim().slice(0, k === 'data' ? 4000 : 2000); }); return o; };
+  const clean = (f) => { const o = {}; (isOpt ? ['url', 'keyword', 'problem', 'competitor', 'plan', 'title'] : isCase ? ['client', 'scale', 'before', 'solution', 'result', 'permit', 'title'] : isNew ? ['keyword', 'intent', 'gap', 'reader', 'module', 'title', 'data'] : ['problem', 'reason', 'angle', 'reader', 'title', 'data']).forEach((k) => { o[k] = String((f || {})[k] || '').trim().slice(0, k === 'data' ? 4000 : 2000); }); if (isNew) o.site = tOver ? ((f || {}).site === 'lawencon' ? 'lawencon' : 'linovhr') : siteOf; return o; };
   const now = new Date().toISOString();
   if (a === 'ideaSkip') { if (me.role !== 'admin') throw new Error('Hanya admin yang bisa melewati tahap ide.'); idea.skipped = true; idea.skippedBy = me.username; return { idea }; }
   if (a === 'ideaFinal' && b.undo) { if (me.role !== 'admin') throw new Error('Hanya admin yang bisa membuka lagi ide.'); idea.final = false; idea.skipped = false; return { idea }; }
@@ -376,7 +377,7 @@ function demoIdea(s, a, b, me, tOver) {
     if (tOver) return { idea };
     // salin ke Bank Ide (status Dipakai)
     s.ideas = s.ideas || [];
-    const kind = isOpt ? 'opt' : isCase ? 'case' : 'tl';
+    const kind = isOpt ? 'opt' : isCase ? 'case' : isNew ? 'new' : 'tl';
     let d = idea.fromBank && s.ideas.find((x) => x.id === idea.fromBank && (!x.taskId || x.taskId === t.id));
     if (!d) { d = { id: 'I' + Date.now().toString(36), author: t.owner, authorName: t.ownerName || t.owner, createdAt: now, submittedAt: now, period: '', fromTask: true }; s.ideas.push(d); }
     Object.assign(d, { kind, industry: isOpt ? '' : (t.industry || ''), status: 'Dipakai', taskId: t.id, idea: { form: Object.assign({}, idea.form), reviews: idea.reviews.slice(), chat: idea.chat.slice() }, title: bankTitleOf(idea.form), usedAt: now, updatedAt: now });
@@ -411,6 +412,28 @@ function demoIdea(s, a, b, me, tOver) {
           { key: 'publish', label: 'Kesiapan publikasi', status: /sudah|ada izin/i.test(idea.form.permit) ? 'kuat' : 'lemah', note: /sudah|ada izin/i.test(idea.form.permit) ? 'Izin publikasi sudah ada.' : 'Izin nama belum jelas. Siapkan versi samaran atau minta izin tertulis.' }],
         alts: [], prompts: [],
         questions: ['Berapa angka sebelum dan sesudah memakai LinovHR untuk proses utama yang diceritakan?', 'Apa hambatan terbesar saat implementasi, dan bagaimana diatasi?', 'Bolehkah nama perusahaan dan kutipan HR ditampilkan?'] });
+      return { idea };
+    }
+    if (isNew) {
+      if (String(idea.form.keyword || '').length < 3 || String(idea.form.intent || '').length < 20) throw new Error('Isi dulu keyword utama dan yang dicari orang (minimal 20 karakter).');
+      const n = idea.reviews.length + 1, prev = idea.reviews[n - 2], L = PTLogic;
+      const changed = prev ? L.ideaChanged(prev.form, idea.form, L.IDEA_NEW_KEYS) : null, hasData = /https?:\/\//.test(idea.form.data || '');
+      const lw = idea.form.site === 'lawencon', site = lw ? 'lawencon.com' : 'linovhr.com';
+      const others = s.tasks.filter((x) => x.id !== t.id && x.type === 'Artikel' && (x.outKind === 'Artikel Lawencon') === lw);
+      const kw = String(idea.form.keyword || '').split(',')[0].trim().toLowerCase(), clash = kw && others.find((x) => String(x.task || '').toLowerCase().includes(kw.split(' ').slice(-2).join(' ')));
+      const raw = [
+        { key: 'intent', label: 'Kecocokan dengan pencarian', status: n >= 2 ? 'kuat' : 'pertajam', need: 'wajib', field: 'intent', note: n >= 2 ? 'Isi yang direncanakan sudah menjawab yang dicari orang di keyword ini.' : 'Pencari keyword ini butuh rumus dan contoh hitungan di awal. Pindahkan contoh hitungan ke bagian pertama di kolom Yang dicari orang.' },
+        { key: 'unique', label: 'Pembeda dari hasil teratas', status: String(idea.form.gap || '').length >= 20 ? 'kuat' : 'lemah', need: 'wajib', field: 'gap', note: String(idea.form.gap || '').length >= 20 ? 'Ada satu pembeda tegas yang belum dimiliki hasil teratas.' : 'Pembeda dari hasil teratas belum diisi. Tulis satu hal yang belum dimiliki 5 hasil teratas.' },
+        { key: 'cannibal', label: 'Tidak bentrok dengan artikel lain', status: clash ? 'pertajam' : 'kuat', need: 'wajib', field: 'keyword', note: clash ? `Mirip dengan artikel "${clash.task}" di ${site}. Batasi sudutnya atau jadikan optimasi artikel itu.` : `Tidak ada artikel di ${site} dalam tracker yang memakai keyword ini.` },
+        { key: 'data', label: 'Data & regulasi', status: hasData ? 'kuat' : 'pertajam', need: 'opsional', field: 'data', note: hasData ? 'Sumber utama sudah bertautan.' : 'Cantumkan tautan aturan yang dipakai beserta nomor pasalnya.' },
+        { key: 'aio', label: 'Peluang AI Overview', status: 'kuat', need: 'tidak', field: '', note: 'Bisa menjawab langsung pertanyaan utama dengan rumus singkat.' }];
+      const set = L.ideaTlSettle({ kind: 'new', points: raw, prev, changed, n, verdict: 'pertajam' });
+      idea.reviews.push({ at: now, by: me.username, model: 'claude-sonnet-5-5', n, verdict: set.verdict, ready: set.ready, forced: set.forced, tasks: set.tasks, points: set.points,
+        form: JSON.parse(JSON.stringify(idea.form)), alts: [],
+        summary: set.forced ? 'Siap dibuatkan brief: sudah lewat cek ke-4 dan tidak ada aspek lemah. Catatan yang tersisa jadi daftar tugas saat menulis.'
+          : set.ready ? 'Ide artikel baru sudah layak dibuatkan brief.' : 'Keywordnya jelas. Selesaikan catatan WAJIB dulu sebelum brief dibuat.',
+        questions: n === 1 ? ['Apa format konten 3 hasil teratas (panduan, kalkulator, daftar)?'] : [],
+        prompts: [kw ? kw.charAt(0).toUpperCase() + kw.slice(1) + '?' : 'Pertanyaan utama di balik keyword ini?'] });
       return { idea };
     }
     // Artikel TL: aturan reviewer yang sama dengan server (PTLogic.ideaTlSettle)
@@ -463,7 +486,9 @@ function demoIdeaAsk(s, b, me) {
 }
 
 // ---------- Bank Ide (brainstorming topik tanpa task) ----------
-const BANK_KIND_OUT = { tl: 'Artikel TL industri', case: 'Studi kasus', opt: 'Optimasi artikel' };
+const BANK_KIND_OUT = { tl: 'Artikel TL industri', case: 'Studi kasus', opt: 'Optimasi artikel', new: 'Artikel biasa' };
+const DEMO_IDEA_OUTS = ['Artikel TL industri', 'Studi kasus', 'Optimasi artikel', 'Artikel biasa', 'Artikel Lawencon'];
+const demoBankOut = (d) => (d.kind === 'new' && d.idea && d.idea.form && d.idea.form.site === 'lawencon' ? 'Artikel Lawencon' : BANK_KIND_OUT[d.kind]);
 const BANK_EDITABLE = ['Draft', 'Revisi'];
 function bankTitleOf(f) { f = f || {}; return String(f.title || f.client || f.url || f.problem || f.before || '').trim().slice(0, 200); }
 function demoBank(s, a, b, me) {
@@ -472,11 +497,11 @@ function demoBank(s, a, b, me) {
   const get = (id) => { const d = s.ideas.find((x) => x.id === id); if (!d) throw new Error('Ide tidak ditemukan. Muat ulang halaman.'); return d; };
   const mine = (d) => { if (!admin && d.author !== me.username) throw new Error('Hanya pengusul ide dan admin yang bisa mengubah ide ini.'); };
   const open = (d) => { if (!BANK_EDITABLE.includes(d.status)) throw new Error('Ide ini sudah ' + d.status.toLowerCase() + ', jadi tidak bisa diubah. Minta admin mengembalikannya untuk revisi.'); };
-  const keys = (k) => k === 'opt' ? ['url', 'keyword', 'problem', 'competitor', 'plan', 'title'] : k === 'case' ? ['client', 'scale', 'before', 'solution', 'result', 'permit', 'title'] : ['problem', 'reason', 'angle', 'reader', 'title', 'data'];
-  const clean = (f, k) => { const o = {}; keys(k).forEach((x) => { o[x] = String((f || {})[x] || '').trim().slice(0, x === 'data' ? 4000 : 2000); }); return o; };
+  const keys = (k) => k === 'opt' ? ['url', 'keyword', 'problem', 'competitor', 'plan', 'title'] : k === 'case' ? ['client', 'scale', 'before', 'solution', 'result', 'permit', 'title'] : k === 'new' ? ['keyword', 'intent', 'gap', 'reader', 'module', 'title', 'data'] : ['problem', 'reason', 'angle', 'reader', 'title', 'data'];
+  const clean = (f, k) => { const o = {}; keys(k).forEach((x) => { o[x] = String((f || {})[x] || '').trim().slice(0, x === 'data' ? 4000 : 2000); }); if (k === 'new') o.site = (f || {}).site === 'lawencon' ? 'lawencon' : 'linovhr'; return o; };
   if (a === 'ideaSave' || a === 'ideaReview' || a === 'ideaReply') {
     const d = get(b.ideaId); mine(d); open(d);
-    const pseudo = { id: d.id, type: 'Artikel', outKind: BANK_KIND_OUT[d.kind], industry: d.industry, idea: d.idea };
+    const pseudo = { id: d.id, type: 'Artikel', outKind: demoBankOut(d), industry: d.industry, idea: d.idea };
     const r = demoIdea(s, a, b, me, pseudo);
     d.idea = pseudo.idea; d.title = bankTitleOf(d.idea.form); d.updatedAt = now;
     return { idea: r.idea, item: d };
@@ -484,9 +509,9 @@ function demoBank(s, a, b, me) {
   if (a === 'bankList') return { ideas: s.ideas };
   if (a === 'bankSave') {
     const x = b.item || {};
-    if (!BANK_KIND_OUT[x.kind]) throw new Error('Pilih jenis ide: Artikel TL industri, Studi kasus, atau Optimasi artikel.');
-    const ind = String(x.industry || '').trim();
-    if (x.kind !== 'opt' && !ind) throw new Error('Pilih industri untuk ide ini.');
+    if (!BANK_KIND_OUT[x.kind]) throw new Error('Pilih jenis ide: Artikel TL industri, Artikel baru, Studi kasus, atau Optimasi artikel.');
+    const ind = x.kind === 'opt' ? '' : String(x.industry || '').trim();
+    if ((x.kind === 'tl' || x.kind === 'case') && !ind) throw new Error('Pilih industri untuk ide ini.');
     if (!x.id) {
       const u = s.users.find((y) => y.username === me.username) || {};
       const d = { id: nid('I'), kind: x.kind, industry: ind, author: me.username, authorName: u.name || me.username, status: 'Draft',
@@ -529,7 +554,7 @@ function demoBank(s, a, b, me) {
       if (!onTask(t, me.username)) throw new Error('Task ini bukan task Anda.');
       if (d.status !== 'Disetujui') throw new Error('Hanya ide yang sudah disetujui admin yang bisa dipakai.');
       if (t.idea && (t.idea.final || t.idea.skipped)) throw new Error('Ide task ini sudah final.');
-      if (BANK_KIND_OUT[d.kind] !== t.outKind) throw new Error('Jenis ide tidak sama dengan jenis task.');
+      if (demoBankOut(d) !== t.outKind) throw new Error('Jenis ide tidak sama dengan jenis task.');
     }
     if (d.status === 'Dipakai' && d.taskId && d.taskId !== t.id) throw new Error('Ide ini sudah dipakai di task lain.');
     t.idea = { form: Object.assign({}, d.idea.form), reviews: d.idea.reviews.slice(), chat: d.idea.chat.slice(), final: true, finalAt: now, finalBy: me.username, fromBank: d.id };
@@ -807,7 +832,7 @@ function handle(action, b, session) {
       if (!t) throw new Error('Task tidak ditemukan');
       if (t.type === 'Artikel' && me.role !== 'admin' && (t.stage || 1) >= 3) throw new Error('Brief sudah diajukan ke admin, jadi tidak bisa diubah lagi.');
       if (s.briefs.some((x) => x.taskId === br.taskId && x.id !== br.id)) throw new Error('Task ini sudah punya brief. Buka brief yang ada dari menu Brief.');
-      if (me.role !== 'admin' && !s.briefs.some((x) => x.id === br.id) && t.type === 'Artikel' && ['Artikel TL industri', 'Studi kasus', 'Optimasi artikel'].includes(t.outKind) && !(t.idea && (t.idea.final || t.idea.skipped)))
+      if (me.role !== 'admin' && !s.briefs.some((x) => x.id === br.id) && t.type === 'Artikel' && DEMO_IDEA_OUTS.includes(t.outKind) && !(t.idea && (t.idea.final || t.idea.skipped)))
         throw new Error('Task ' + t.outKind + ': finalkan ide dulu (tahap Ide) sebelum membuat brief.');
       if (JSON.stringify(br.data || {}).length > 45000) throw new Error('Isi brief terlalu panjang');
       if (br.status === 'Siap ditulis' && ((br.data && br.data.competitors) || []).filter((c) => c && c.url).length < 2) throw new Error('Lengkapi dulu: minimal 2 link kompetitor.');

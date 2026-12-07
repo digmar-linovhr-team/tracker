@@ -378,19 +378,23 @@
    * tanpa aspek lemah = "Siap dibuatkan brief" dan sisa catatan jadi daftar tugas writer. */
   var IDEA_TL_KEYS = ['problem', 'reason', 'angle', 'reader', 'title', 'data'];
   var IDEA_TL_FIELDS = { fit: ['problem'], logic: ['problem', 'reason', 'angle', 'reader'], unique: ['angle', 'title'], data: ['data', 'reason'], aio: ['angle', 'title', 'problem'] };
+  // Artikel baru (SEO dari keyword baru): aturan reviewer yang sama, aspek & kolomnya berbeda.
+  var IDEA_NEW_KEYS = ['keyword', 'intent', 'gap', 'reader', 'module', 'title', 'data'];
+  var IDEA_NEW_FIELDS = { intent: ['keyword', 'intent', 'reader'], unique: ['gap', 'title'], cannibal: ['keyword', 'title', 'intent'], data: ['data', 'gap'], aio: ['intent', 'title', 'keyword'] };
   var IDEA_TL_READY_AT = 5;
-  function ideaChanged(prevForm, form) {
+  function ideaChanged(prevForm, form, keys) {
     if (!prevForm) return null;
-    return IDEA_TL_KEYS.filter(function (k) { return String(prevForm[k] || '').trim() !== String((form || {})[k] || '').trim(); });
+    return (keys || IDEA_TL_KEYS).filter(function (k) { return String(prevForm[k] || '').trim() !== String((form || {})[k] || '').trim(); });
   }
   function ideaTlSettle(o) {
+    var FIELDS = o.kind === 'new' ? IDEA_NEW_FIELDS : IDEA_TL_FIELDS, KEYS = o.kind === 'new' ? IDEA_NEW_KEYS : IDEA_TL_KEYS;
     var prevPts = {};
     ((o.prev && o.prev.points) || []).forEach(function (p) { prevPts[p.key] = p; });
     var changed = o.changed;
-    var pts = (o.points || []).filter(function (p) { return IDEA_TL_FIELDS[p.key]; }).map(function (p) {
-      var q = { key: p.key, label: p.label, status: p.status, note: p.note || '', need: p.need, field: IDEA_TL_KEYS.indexOf(p.field) >= 0 ? p.field : '', changed: p.changed || '' };
+    var pts = (o.points || []).filter(function (p) { return FIELDS[p.key]; }).map(function (p) {
+      var q = { key: p.key, label: p.label, status: p.status, note: p.note || '', need: p.need, field: KEYS.indexOf(p.field) >= 0 ? p.field : '', changed: p.changed || '' };
       var pp = prevPts[p.key];
-      if (pp && pp.status === 'kuat' && changed && !IDEA_TL_FIELDS[p.key].some(function (k) { return changed.indexOf(k) >= 0; })) {
+      if (pp && pp.status === 'kuat' && changed && !FIELDS[p.key].some(function (k) { return changed.indexOf(k) >= 0; })) {
         q.status = 'kuat'; q.note = pp.note || q.note; q.field = ''; q.changed = ''; q.locked = true;
       }
       if (q.status === 'kuat') q.need = 'tidak';
@@ -408,7 +412,7 @@
     return { points: pts, verdict: verdict, ready: ready, forced: ready && wajib, tasks: tasks };
   }
   return {
-    IDEA_TL_FIELDS: IDEA_TL_FIELDS, IDEA_TL_READY_AT: IDEA_TL_READY_AT, ideaChanged: ideaChanged, ideaTlSettle: ideaTlSettle,
+    IDEA_TL_FIELDS: IDEA_TL_FIELDS, IDEA_NEW_FIELDS: IDEA_NEW_FIELDS, IDEA_NEW_KEYS: IDEA_NEW_KEYS, IDEA_TL_READY_AT: IDEA_TL_READY_AT, ideaChanged: ideaChanged, ideaTlSettle: ideaTlSettle,
     WORK: WORK, GRACE_MS: GRACE_MS, STAGES: STAGES, REVIEW_STAGES: REVIEW_STAGES, STAGE_STATUS: STAGE_STATUS,
     isArticle: isArticle, isRequest: isRequest, members: members, isOn: isOn, requestKpi: requestKpi, evaluateRequest: evaluateRequest, requestSummary: requestSummary, stageOf: stageOf, workMs: workMs, stageLog: stageLog, articleKpi: articleKpi, humanWork: humanWork,
     DEFAULT_START: DEFAULT_START, DEFAULT_END: DEFAULT_END, OVERPERFORM_RATIO: OVERPERFORM_RATIO,
