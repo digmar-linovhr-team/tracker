@@ -498,7 +498,7 @@ function demoBank(s, a, b, me) {
   const mine = (d) => { if (!admin && d.author !== me.username) throw new Error('Hanya pengusul ide dan admin yang bisa mengubah ide ini.'); };
   const open = (d) => { if (!BANK_EDITABLE.includes(d.status)) throw new Error('Ide ini sudah ' + d.status.toLowerCase() + ', jadi tidak bisa diubah. Minta admin mengembalikannya untuk revisi.'); };
   const keys = (k) => k === 'opt' ? ['url', 'keyword', 'problem', 'competitor', 'plan', 'title'] : k === 'case' ? ['client', 'scale', 'before', 'solution', 'result', 'permit', 'title'] : k === 'new' ? ['keyword', 'intent', 'gap', 'reader', 'module', 'title', 'data'] : ['problem', 'reason', 'angle', 'reader', 'title', 'data'];
-  const clean = (f, k) => { const o = {}; keys(k).forEach((x) => { o[x] = String((f || {})[x] || '').trim().slice(0, x === 'data' ? 4000 : 2000); }); if (k === 'new') o.site = (f || {}).site === 'lawencon' ? 'lawencon' : 'linovhr'; return o; };
+  const clean = (f, k) => { const o = {}; keys(k).forEach((x) => { o[x] = String((f || {})[x] || '').trim().slice(0, x === 'data' ? 4000 : 2000); }); if (k === 'new') { o.site = (f || {}).site === 'lawencon' ? 'lawencon' : 'linovhr'; if (o.site === 'lawencon') { o.reader = ''; o.module = ''; } } return o; };
   if (a === 'ideaSave' || a === 'ideaReview' || a === 'ideaReply') {
     const d = get(b.ideaId); mine(d); open(d);
     const pseudo = { id: d.id, type: 'Artikel', outKind: demoBankOut(d), industry: d.industry, idea: d.idea };

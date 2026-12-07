@@ -176,7 +176,7 @@ function menuResetPassword() {
 // ===================== HTTP =====================
 function doGet() {
   resetMemo_();
-  return json_({ ok: true, app: 'project-tracker', version: 48 });
+  return json_({ ok: true, app: 'project-tracker', version: 49 });
 }
 
 function doPost(e) {
@@ -4676,7 +4676,7 @@ function ideaObj_(t) {
 }
 function ideaClean_(f, kind) {
   var o = {}; IDEA_FORM_KEYS[kind || 'tl'].forEach(function (k) { o[k] = String((f || {})[k] || '').trim().slice(0, ['title', 'reader', 'client', 'scale', 'permit', 'url', 'keyword', 'module'].indexOf(k) >= 0 ? 300 : k === 'data' ? 4000 : 2000); });
-  if (kind === 'new') o.site = o.site === 'lawencon' ? 'lawencon' : 'linovhr';
+  if (kind === 'new') { o.site = o.site === 'lawencon' ? 'lawencon' : 'linovhr'; if (o.site === 'lawencon') { o.reader = ''; o.module = ''; } }
   return o;
 }
 function ideaOpen_(t, idea) {
@@ -4710,7 +4710,7 @@ function ideaOptText_(f) {
 }
 function ideaNewText_(f) {
   return 'Situs: ' + ideaSiteName_(f.site) + '\nKeyword utama: ' + (f.keyword || '-') + '\nYang dicari orang: ' + (f.intent || '-') +
-    '\nYang belum ada di hasil teratas: ' + (f.gap || '-') + '\nPembaca: ' + (f.reader || '-') + '\nModul LinovHR yang relevan: ' + (f.module || '-') +
+    '\nYang belum ada di hasil teratas: ' + (f.gap || '-') + (f.site === 'lawencon' ? '' : '\nPembaca: ' + (f.reader || '-') + '\nModul LinovHR yang relevan: ' + (f.module || '-')) +
     '\nJudul kerja: ' + (f.title || '-') + '\nData/regulasi pendukung: ' + (f.data || '(belum ada)');
 }
 function ideaSiteName_(site) { return site === 'lawencon' ? 'lawencon.com' : 'linovhr.com'; }
@@ -4742,6 +4742,7 @@ function ideaNewReview_(me, t, idea) {
   var st = aiSettings_(), prev = idea.reviews[idea.reviews.length - 1], n = idea.reviews.length + 1;
   var changed = prev ? PTLogic.ideaChanged(prev.form, f, PTLogic.IDEA_NEW_KEYS) : null, arts = ideaSiteArticles_(t, f.site);
   var sys = ideaNewSys_(f.site) + '\n\n' + IDEA_NEW_RULES +
+    (f.site === 'lawencon' ? '\nUntuk lawencon.com, form tidak punya kolom Pembaca dan Modul LinovHR: jangan menilai, meminta, atau menyarankan keduanya, dan jangan memakai "reader" atau "module" sebagai "field".' : '') +
     '\nINI CEK KE-' + n + '. ' + (n >= 3 ? 'Mulai cek ke-3: hanya boleh memberi catatan WAJIB; catatan lain tandai "opsional". ' : '') +
     (n >= PTLogic.IDEA_TL_READY_AT ? 'Ini sudah sesudah cek ke-4: bila tidak ada aspek "lemah", ide dinyatakan siap dibuatkan brief, dan catatan Anda menjadi daftar tugas writer saat menulis. ' : '') +
     '\n\nFORMAT JSON: "points" berisi 5 aspek (intent, unique, cannibal, data, aio), masing-masing "status" (kuat/pertajam/lemah), "need" (wajib/opsional; "tidak" bila kuat), ' +

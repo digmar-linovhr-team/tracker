@@ -70,6 +70,7 @@ function ideaKind(t) {
 /** Situs artikel baru di task: mengikuti jenis output (Artikel Lawencon = lawencon.com). */
 const ideaSiteOf = (t) => (outKindOf(t) === 'Artikel Lawencon' ? 'lawencon' : 'linovhr');
 const IDEA_SITES = [['linovhr', 'linovhr.com'], ['lawencon', 'lawencon.com']];
+const IDEA_LW_SKIP = ['reader', 'module'];
 /** Task ini wajib melewati tahap Ide? */
 function ideaApplies(t) { return !!ideaKind(t); }
 /** Ide sudah final / dilewati — brief boleh dibuat. */
@@ -170,8 +171,9 @@ function ideaLim(k) { return k === 'data' ? IDEA_LIM_DATA : IDEA_LIM_LONG; }
 function ideaCnt(v, k) { const n = String(v || '').length, m = ideaLim(k); return n >= m * 0.6 ? `${n.toLocaleString('id-ID')} / ${m.toLocaleString('id-ID')}` : ''; }
 /** HTML inti tahap ide. src: { key, kind, idea, locked, form(), head, industry, footer(rv, busy), wrapId? } */
 function ideaCoreHtml(src) {
-  const K = IDEA_KINDS[src.kind], IDEA_FIELDS = K.fields, IDEA_VERDICT = K.verdict, IDEA_PT = K.pt;
   const siteNow = src.kind === 'new' ? ((src.form() || {}).site || 'linovhr') : '';
+  // artikel lawencon.com tidak memakai kolom Pembaca & Modul LinovHR
+  const K = IDEA_KINDS[src.kind], IDEA_FIELDS = siteNow === 'lawencon' ? K.fields.filter(([k]) => !IDEA_LW_SKIP.includes(k)) : K.fields, IDEA_VERDICT = K.verdict, IDEA_PT = K.pt;
   const siteRow = src.kind !== 'new' ? '' : src.locked || src.siteFixed
     ? `<p class="idea-site">Situs: <b>${siteNow === 'lawencon' ? 'lawencon.com' : 'linovhr.com'}</b>${src.siteFixed && !src.locked ? ' <span class="muted">· mengikuti jenis task</span>' : ''}</p>`
     : `<div class="field"><span>Situs</span><div class="idea-sites">${IDEA_SITES.map(([k, l]) => `<button type="button" class="${siteNow === k ? 'on' : ''}" data-ideasite="${k}">${l}</button>`).join('')}</div><small class="muted">Claude mengecek bentrok keyword dengan artikel di situs ini.</small></div>`;
@@ -230,7 +232,7 @@ function ideaCoreHtml(src) {
 function ideaCoreBind(root, src) {
   const K = IDEA_KINDS[src.kind], IDEA_VERDICT = K.verdict, key = src.key;
   $$('[data-idea]', root).forEach((el) => el.oninput = () => { src.form()[el.dataset.idea] = el.value; const c = $(`[data-ideacnt="${el.dataset.idea}"]`, root); if (c) { c.innerHTML = ideaCnt(el.value, el.dataset.idea); c.classList.toggle('near', el.value.length >= ideaLim(el.dataset.idea) * 0.9); } });
-  $$('[data-ideasite]', root).forEach((b) => b.onclick = () => { src.form().site = b.dataset.ideasite; $$('[data-ideasite]', root).forEach((x) => x.classList.toggle('on', x === b)); });
+  $$('[data-ideasite]', root).forEach((b) => b.onclick = () => { if (src.form().site === b.dataset.ideasite) return; src.form().site = b.dataset.ideasite; src.rerender(); });
   const rep = $('[data-ideareply]', root); if (rep) rep.oninput = () => { IDEA.reply[key] = rep.value; };
   const ask = $('[data-ideaask]', root); if (ask) ask.oninput = () => { IDEA.reply['ask:' + key] = ask.value; };
   $$('[data-ideaquick]', root).forEach((b) => b.onclick = () => {
