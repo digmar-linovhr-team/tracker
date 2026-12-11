@@ -176,7 +176,7 @@ function menuResetPassword() {
 // ===================== HTTP =====================
 function doGet() {
   resetMemo_();
-  return json_({ ok: true, app: 'project-tracker', version: 49 });
+  return json_({ ok: true, app: 'project-tracker', version: 50 });
 }
 
 function doPost(e) {
@@ -4675,7 +4675,7 @@ function ideaObj_(t) {
     skipped: !!i.skipped, skippedBy: i.skippedBy || '', fromBank: i.fromBank || '' };
 }
 function ideaClean_(f, kind) {
-  var o = {}; IDEA_FORM_KEYS[kind || 'tl'].forEach(function (k) { o[k] = String((f || {})[k] || '').trim().slice(0, ['title', 'reader', 'client', 'scale', 'permit', 'url', 'keyword', 'module'].indexOf(k) >= 0 ? 300 : k === 'data' ? 4000 : 2000); });
+  var o = {}; IDEA_FORM_KEYS[kind || 'tl'].forEach(function (k) { o[k] = String((f || {})[k] || '').trim().slice(0, k === 'keyword' && kind === 'opt' ? 2000 : ['title', 'reader', 'client', 'scale', 'permit', 'url', 'keyword', 'module'].indexOf(k) >= 0 ? 300 : k === 'data' ? 4000 : 2000); });
   if (kind === 'new') { o.site = o.site === 'lawencon' ? 'lawencon' : 'linovhr'; if (o.site === 'lawencon') { o.reader = ''; o.module = ''; } }
   return o;
 }

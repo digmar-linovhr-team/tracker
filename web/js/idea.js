@@ -49,7 +49,7 @@ const IDEA_KINDS = {
   opt: { out: 'Optimasi artikel', name: 'Rencana optimasi', need: ['problem', 'plan'],
     fields: [
       ['url', 'URL artikel', 'Claude akan membaca artikel yang sudah tayang ini.', 1],
-      ['keyword', 'Keyword dan posisi sekarang', 'Contoh: aplikasi absensi, posisi 8, 12.500 impresi per bulan, CTR 1,2%, belum muncul di AI Overview.', 1],
+      ['keyword', 'Keyword dan posisi sekarang', 'Keyword utama dan pendamping beserta posisinya. Boleh tempel data GSC, satu keyword per baris. Contoh: aplikasi absensi, posisi 8, 12.500 impresi, CTR 1,2%.', 5],
       ['problem', 'Kenapa artikelnya belum naik', 'Contoh: tidak sesuai yang dicari orang, isinya tipis, kalah lengkap dari kompetitor, CTR rendah.', 3],
       ['competitor', 'Kompetitor di atas kita', 'Apa yang mereka punya dan kita belum. Boleh dikosongkan.', 2],
       ['plan', 'Yang mau diubah', 'Bagian yang ditambah, ditulis ulang, digabung, atau dihapus.', 3],
