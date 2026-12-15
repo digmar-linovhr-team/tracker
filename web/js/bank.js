@@ -18,6 +18,11 @@ const bankOutOf = (k) => (BANK_KINDS.find((x) => x[0] === k) || [k, ''])[1];
 /** Jenis output task dari sebuah ide (Artikel baru untuk lawencon.com = Artikel Lawencon). */
 const bankOutOfItem = (d) => (d.kind === 'new' ? ((((d.idea || {}).form || {}).site === 'lawencon') ? 'Artikel Lawencon' : 'Artikel biasa') : bankOutOf(d.kind));
 const BANK_STAMPED = new Set();
+/** Cap kaki kucing dalam lingkaran (digambar sendiri, warna mengikuti currentColor). */
+const BANK_PAW = '<svg class="bk-paw" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="11"/>' +
+  '<g fill="currentColor"><path d="M60 56c13 0 23 10 25 21 2 9-5 15-13 13-5-1-7 1-12 1s-7-2-12-1c-8 2-15-4-13-13 2-11 12-21 25-21z"/>' +
+  '<ellipse cx="34" cy="55" rx="8" ry="10.5" transform="rotate(-22 34 55)"/><ellipse cx="49" cy="38" rx="8.5" ry="11" transform="rotate(-8 49 38)"/>' +
+  '<ellipse cx="71" cy="38" rx="8.5" ry="11" transform="rotate(8 71 38)"/><ellipse cx="86" cy="55" rx="8" ry="10.5" transform="rotate(22 86 55)"/></g></svg>';
 const bankTaskOf = (d) => (d.taskId && typeof dpTaskOf === 'function' ? dpTaskOf(d.taskId) : null);
 const bankPublished = (d) => { const t = bankTaskOf(d); return !!(t && L.isDone(t)); };
 /** Cap "DIPAKAI" ala quest yang sudah diambil: siapa yang mengerjakan task-nya dan kapan ide dipakai. */
@@ -29,7 +34,7 @@ function bankStamp(d) {
   const at = pub ? (t.doneAt ? new Date(t.doneAt) : null) : d.usedAt ? new Date(d.usedAt) : null;
   const when = at && !isNaN(at) ? at.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '') : '';
   const key = d.id + (pub ? ':pub' : ''), fresh = !BANK_STAMPED.has(key); BANK_STAMPED.add(key);   // animasi cap hanya sekali per sesi
-  return `<div class="bk-stamp ${pub ? 'pub' : ''} ${fresh ? 'in' : ''}" aria-hidden="true"><b>${pub ? 'TERBIT' : 'DIPAKAI'}</b>${who || when ? `<small>${esc(firstNameOf(who) || who)}${who && when ? ' · ' : ''}${esc(when)}</small>` : ''}</div>`;
+  return `<div class="bk-stamp ${pub ? 'pub' : ''} ${fresh ? 'in' : ''}" aria-hidden="true">${BANK_PAW}<b>${pub ? 'TERBIT' : 'DIPAKAI'}</b>${who || when ? `<small>${esc(firstNameOf(who) || who)}${who && when ? ' · ' : ''}${esc(when)}</small>` : ''}</div>`;
 }
 const bankSiteChip = (d) => (d.kind === 'new' ? `<span class="chip">${(((d.idea || {}).form || {}).site === 'lawencon') ? 'lawencon.com' : 'linovhr.com'}</span>` : '');
 const bankAvailable = () => typeof aiEnabled === 'function' && aiEnabled();
