@@ -3,7 +3,7 @@
 const L = window.PTLogic;
 
 // Pengaman cache: bila CSS lama masih tersimpan (tidak cocok dengan versi kode ini), muat ulang CSS yang benar.
-const CSS_VERSION = '2.52.0';
+const CSS_VERSION = '2.52.1';
 (function ensureFreshCss() {
   const got = getComputedStyle(document.documentElement).getPropertyValue('--pt-css').trim().replace(/"/g, '');
   if (got === CSS_VERSION) return;
@@ -1510,7 +1510,6 @@ function tView() {
 }
 const TC_COLORS = ['#e11d48', '#0ea5e9', '#8b5cf6', '#f59e0b', '#10b981', '#1e40af', '#db2777', '#0d9488'];
 const tcColor = (n) => { let h = 0; String(n || '').split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return TC_COLORS[h % TC_COLORS.length]; };
-const TC_SAD = '<div class="bk-stamp tcs late" aria-hidden="true"><span class="bk-dab sad"><i></i></span><b>TERLAMBAT</b></div>';
 const TC_DONE = () => `<div class="bk-stamp tcs pub" aria-hidden="true">${typeof BANK_PAW === 'string' ? BANK_PAW : ''}<b>SELESAI</b></div>`;
 
 /** Kelompok kartu menurut deadline. */
@@ -1537,8 +1536,8 @@ function taskCard(t, pick) {
     ? `<div class="tc-st"><div class="l"><b>${st >= 9 ? 'Selesai' : `Tahap ${st} · ${esc(L.STAGES[st])}`}</b><span class="tc-n">${Math.min(st, 8)}/8</span></div><div class="tc-steps">${Array.from({ length: 8 }, (_, i) => `<i class="${st >= 9 || i < st - 1 ? 'd' : i === st - 1 ? 'c' : ''}"></i>`).join('')}</div></div>`
     : `<div class="tc-st"><div class="l">${statusChip(t.status)}</div></div>`;
   const when = done ? outcomeChip(t, true) || '<small class="ok">Selesai</small>' : `<small>${timing(t) || ''}</small>`;
-  return `<div class="tc ${done ? 'tc-done' : ''} ${late || done ? 'has-st' : ''} ${S.tsel.has(t.id) ? 'picked' : ''}" data-tid="${esc(t.id || '')}" style="--pc:${pc}">
-    ${late ? TC_SAD : done ? TC_DONE() : ''}
+  return `<div class="tc ${done ? 'tc-done' : ''} ${done ? 'has-st' : ''} ${S.tsel.has(t.id) ? 'picked' : ''}" data-tid="${esc(t.id || '')}" style="--pc:${pc}">
+    ${done ? TC_DONE() : ''}
     <div class="tc-h">${pick(t)}${t.code ? `<span class="chip code">${esc(t.code)}</span>` : ''}${pname ? `<span class="chip tc-proj" title="${esc(pname)}">${esc(pname)}</span>` : ''}<span class="sp"></span>${priorityChip(t.priority)}</div>
     <div class="tc-t ${isUrl(t.task) ? 'url' : ''}" title="${esc(t.task)}">${t.repeat ? `<span class="t-rep-ic" title="${esc(repeatLabel(t.repeat, t.startDate))}">↻</span> ` : ''}${prettyTitle(t.task)}</div>
     ${stLine}

@@ -1,5 +1,5 @@
 :root {
-  --pt-css: "2.52.0"; /* harus sama dengan CSS_VERSION di js/app.js */
+  --pt-css: "2.52.1"; /* harus sama dengan CSS_VERSION di js/app.js */
   color-scheme: light;
   --bg: #f5f7f9;
   --surface: #ffffff;
@@ -2043,7 +2043,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   .isrc-row > .btn, .isrc-row > .isrc-in { grid-column: 2; justify-self: start; }
 }
 
-/* v2.52.0 · teks ide tidak tenggelam */
+/* v2.52.1 · teks ide tidak tenggelam */
 textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-height: 1.45; }
 .idea-form textarea { line-height: 1.5; }
 .idea-verdict { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -2164,14 +2164,10 @@ textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-hei
 .tc:hover .tc-act, .tc:focus-within .tc-act { opacity: 1; }
 @media (hover: none) { .tc-act { opacity: 1; } }
 .tc-done > *:not(.bk-stamp) { opacity: .72; }
-/* cap di kartu: kucing sedih untuk terlambat, kaki kucing untuk selesai */
+/* cap kaki kucing di kartu task selesai */
 .bk-stamp.tcs { top: 44px; right: 14px; transform: rotate(-12deg); gap: 2px; pointer-events: none; z-index: 1; }
-.bk-stamp.tcs.late { color: #d32222; }
-.tcs .bk-paw, .tcs .bk-dab { width: 64px; height: 64px; }
-.tcs .bk-dab { border-width: 5px; }
-.tcs .bk-dab.sad i { width: 50px; height: 42px; margin-top: 8px; -webkit-mask-image: url(img/sad-cat.png); mask-image: url(img/sad-cat.png); }
+.tcs .bk-paw { width: 64px; height: 64px; }
 .tcs b { font-size: 10px; letter-spacing: .14em; }
 .tc.has-st .tc-t, .tc.has-st .tc-st .l { padding-right: 76px; }
 .tc.has-st .tc-st .l > .tc-n { display: none; }
 @media (max-width: 760px) { .tc-grid { grid-template-columns: 1fr; } .tc-view { margin-right: 0; } }
-[data-theme="dark"] .bk-stamp.tcs.late { color: #f26d6d; }

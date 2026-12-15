@@ -91,7 +91,7 @@ function bundle(dir) {
   rest = rest.replace('</body>', `<script src="vendor/vendor.bundle.js?v=${ver}"></script>\n  <script src="js/app.bundle.js?v=${ver}"></script>\n</body>`);
   fs.writeFileSync(htmlPath, html.slice(0, body) + rest);
   const sw = path.join(dir, 'sw.js');
-  const shell = ['styles.css', 'manifest.webmanifest', 'js/theme.js', 'vendor/vendor.bundle.js', 'js/app.bundle.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/badge-96.png', 'img/dab-cat.png', 'img/sad-cat.png'];
+  const shell = ['styles.css', 'manifest.webmanifest', 'js/theme.js', 'vendor/vendor.bundle.js', 'js/app.bundle.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/badge-96.png', 'img/dab-cat.png'];
   const src = fs.readFileSync(sw, 'utf8').replace(/const SHELL_FILES = \[[\s\S]*?\];/, 'const SHELL_FILES = ' + JSON.stringify(shell) + ';');
   fs.writeFileSync(sw, src);
   return { vendor, app };
