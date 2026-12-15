@@ -1,5 +1,5 @@
 :root {
-  --pt-css: "2.51.4"; /* harus sama dengan CSS_VERSION di js/app.js */
+  --pt-css: "2.51.5"; /* harus sama dengan CSS_VERSION di js/app.js */
   color-scheme: light;
   --bg: #f5f7f9;
   --surface: #ffffff;
@@ -2043,7 +2043,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   .isrc-row > .btn, .isrc-row > .isrc-in { grid-column: 2; justify-self: start; }
 }
 
-/* v2.51.4 · teks ide tidak tenggelam */
+/* v2.51.5 · teks ide tidak tenggelam */
 textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-height: 1.45; }
 .idea-form textarea { line-height: 1.5; }
 .idea-verdict { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -2118,9 +2118,7 @@ textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-hei
 @media (max-width: 760px) { .bk-stamp { right: 14px; } .bk-stamp .bk-paw { width: 88px; height: 88px; } }
 @media (prefers-reduced-motion: no-preference) { .bk-stamp.in { animation: bk-stamp-in .35s cubic-bezier(.2, 1.6, .4, 1) both; } }
 @keyframes bk-stamp-in { from { transform: translateY(-50%) rotate(-12deg) scale(1.6); opacity: 0; } to { transform: translateY(-50%) rotate(-12deg) scale(1); } }
-/* DIPAKAI: kucing dab (gambar Wisnu) di dalam cincin cap, latar putih seperti stiker. TERBIT: cap kaki kucing. */
-.bk-stamp.dab { mix-blend-mode: normal; opacity: 1; }
-.bk-dab { width: 112px; height: 112px; border-radius: 50%; border: 8px solid currentColor; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0, 0, 0, .08); }
+/* DIPAKAI: kucing dab (gambar Wisnu) di dalam cincin cap, tinta transparan seperti cap kaki. TERBIT: cap kaki kucing. */
+.bk-dab { width: 112px; height: 112px; border-radius: 50%; border: 8px solid currentColor; display: grid; place-items: center; filter: url(#ink-rough); }
 .bk-dab i { width: 80px; height: 76px; background: currentColor; -webkit-mask: url(img/dab-cat.png) center / contain no-repeat; mask: url(img/dab-cat.png) center / contain no-repeat; margin-top: 2px; }
-[data-theme="dark"] .bk-dab { background: var(--surface); }
 @media (max-width: 760px) { .bk-dab { width: 90px; height: 90px; border-width: 7px; } .bk-dab i { width: 64px; height: 60px; } }
