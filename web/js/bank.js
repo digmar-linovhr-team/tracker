@@ -18,14 +18,18 @@ const bankOutOf = (k) => (BANK_KINDS.find((x) => x[0] === k) || [k, ''])[1];
 /** Jenis output task dari sebuah ide (Artikel baru untuk lawencon.com = Artikel Lawencon). */
 const bankOutOfItem = (d) => (d.kind === 'new' ? ((((d.idea || {}).form || {}).site === 'lawencon') ? 'Artikel Lawencon' : 'Artikel biasa') : bankOutOf(d.kind));
 const BANK_STAMPED = new Set();
+const bankTaskOf = (d) => (d.taskId && typeof dpTaskOf === 'function' ? dpTaskOf(d.taskId) : null);
+const bankPublished = (d) => { const t = bankTaskOf(d); return !!(t && L.isDone(t)); };
 /** Cap "DIPAKAI" ala quest yang sudah diambil: siapa yang mengerjakan task-nya dan kapan ide dipakai. */
 function bankStamp(d) {
-  const t = d.taskId && typeof dpTaskOf === 'function' ? dpTaskOf(d.taskId) : null;
+  const t = bankTaskOf(d);
   const who = t && t.owner ? personName(t.owner) : (d.authorName || personName(d.author) || '');
-  const at = d.usedAt ? new Date(d.usedAt) : null;
+  // task-nya sudah selesai = artikel sudah terbit: cap hijau "TERBIT" dengan tanggal selesai
+  const pub = !!(t && L.isDone(t));
+  const at = pub ? (t.doneAt ? new Date(t.doneAt) : null) : d.usedAt ? new Date(d.usedAt) : null;
   const when = at && !isNaN(at) ? at.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '') : '';
-  const fresh = !BANK_STAMPED.has(d.id); BANK_STAMPED.add(d.id);   // animasi cap hanya sekali per sesi
-  return `<div class="bk-stamp ${fresh ? 'in' : ''}" aria-hidden="true"><b>DIPAKAI</b>${who || when ? `<small>${esc(firstNameOf(who) || who)}${who && when ? ' · ' : ''}${esc(when)}</small>` : ''}</div>`;
+  const key = d.id + (pub ? ':pub' : ''), fresh = !BANK_STAMPED.has(key); BANK_STAMPED.add(key);   // animasi cap hanya sekali per sesi
+  return `<div class="bk-stamp ${pub ? 'pub' : ''} ${fresh ? 'in' : ''}" aria-hidden="true"><b>${pub ? 'TERBIT' : 'DIPAKAI'}</b>${who || when ? `<small>${esc(firstNameOf(who) || who)}${who && when ? ' · ' : ''}${esc(when)}</small>` : ''}</div>`;
 }
 const bankSiteChip = (d) => (d.kind === 'new' ? `<span class="chip">${(((d.idea || {}).form || {}).site === 'lawencon') ? 'lawencon.com' : 'linovhr.com'}</span>` : '');
 const bankAvailable = () => typeof aiEnabled === 'function' && aiEnabled();
@@ -56,7 +60,13 @@ function bankVerdictChip(d) {
   const v = ((IDEA_KINDS[d.kind] || IDEA_KINDS.tl).verdict[rv.verdict]) || ['–', ''];
   return `<span class="chip ${v[1]}" title="Review Claude terakhir">Claude: ${esc(v[0])}</span>`;
 }
+let BANK_TEAM_LOADING = false;
 function viewIdeas() {
+  // writer: data task semua orang dibutuhkan untuk cap DIPAKAI/TERBIT (siapa yang mengerjakan & sudah selesai atau belum)
+  if (!(S.all && S.all.tasks) && !(S.team && S.team.tasks) && !BANK_TEAM_LOADING && (S.bank || []).some((d) => d.status === 'Dipakai')) {
+    BANK_TEAM_LOADING = true;
+    api.call('teamTasks').then((tm) => { if (tm && tm.tasks) { S.team = tm; S.teamAt = Date.now(); if (S.view === 'ideas') go('ideas'); } }).catch(() => {}).finally(() => { BANK_TEAM_LOADING = false; });
+  }
   if (!bankAvailable()) { $('#view').innerHTML = '<div class="empty"><b>Bank Ide hanya tersedia di versi Firebase</b>Buka aplikasi dari alamat utama.</div>'; return; }
   if (!S.bank) {
     $('#view').innerHTML = '<div class="loading">Memuat Bank Ide…</div>';
@@ -69,7 +79,7 @@ function viewIdeas() {
   // bawaan: semua ide TL & studi kasus yang sudah selesai (disetujui atau sudah dipakai jadi task), dari semua penulis
   const f = S.bkf = S.bkf || { kind: 'tlcase', status: 'selesai', mine: false, ind: '', q: '' };
   const kindOk = (d) => !f.kind || (f.kind === 'tlcase' ? d.kind === 'tl' || d.kind === 'case' : d.kind === f.kind);
-  const statusOk = (d) => !f.status || (f.status === 'selesai' ? d.status === 'Disetujui' || d.status === 'Dipakai' : d.status === f.status);
+  const statusOk = (d) => !f.status || (f.status === 'selesai' ? d.status === 'Disetujui' || d.status === 'Dipakai' : f.status === 'terbit' ? d.status === 'Dipakai' && bankPublished(d) : d.status === f.status);
   const all = S.bank.slice().sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)));
   const q = f.q.trim().toLowerCase();
   const list = all.filter((d) => kindOk(d) && statusOk(d) && (!f.mine || d.author === me) && (!f.ind || d.industry === f.ind)
@@ -90,8 +100,8 @@ function viewIdeas() {
   const card = (d) => {
     const rv = bankLastRv(d), nRev = ((d.idea || {}).reviews || []).length, title = bankTitleOf(d);
     const used = d.status === 'Dipakai';
-    return `<div class="bk-card ${used ? 'bk-used' : ''}" data-id="${esc(d.id)}" tabindex="0" role="button" aria-label="Buka ide ${esc(title || 'tanpa judul')}${used ? ', sudah dipakai' : ''}">${used ? bankStamp(d) : ''}
-      <div class="bk-top"><span class="chip ${d.kind === 'tl' ? 'info' : d.kind === 'case' ? 'warn' : d.kind === 'new' ? 'good' : ''}">${esc(bankKindName(d.kind))}</span>${bankSiteChip(d)}${d.industry ? `<span class="chip">${esc(d.industry)}</span>` : ''}${d.fromTask ? '<span class="chip">Ditulis di task</span>' : ''}<span style="flex:1"></span><span class="chip ${BANK_CHIP[d.status] || ''}">${esc(d.status)}</span></div>
+    return `<div class="bk-card ${used ? 'bk-used' : ''}" data-id="${esc(d.id)}" tabindex="0" role="button" aria-label="Buka ide ${esc(title || 'tanpa judul')}${used ? (bankPublished(d) ? ', sudah terbit' : ', sudah dipakai') : ''}">${used ? bankStamp(d) : ''}
+      <div class="bk-top"><span class="chip ${d.kind === 'tl' ? 'info' : d.kind === 'case' ? 'warn' : d.kind === 'new' ? 'good' : ''}">${esc(bankKindName(d.kind))}</span>${bankSiteChip(d)}${d.industry ? `<span class="chip">${esc(d.industry)}</span>` : ''}${d.fromTask ? '<span class="chip">Ditulis di task</span>' : ''}<span style="flex:1"></span>${used && bankPublished(d) ? '<span class="chip good">Terbit</span>' : `<span class="chip ${BANK_CHIP[d.status] || ''}">${esc(d.status)}</span>`}</div>
       <b class="bk-title">${title ? esc(title) : '<span class="muted">(belum ada judul)</span>'}</b>
       ${rv && rv.summary ? `<p class="bk-sum">${esc(rv.summary)}</p>` : ''}
       ${d.decision && d.decision.note && (d.status === 'Revisi' || d.status === 'Ditolak') ? `<p class="bk-note ${d.status === 'Ditolak' ? 'bad' : 'warn'}"><b>${esc(firstNameOf(d.decision.byName))}:</b> ${esc(d.decision.note)}</p>` : ''}
@@ -126,7 +136,7 @@ function viewIdeas() {
       <input type="search" id="bk-q" placeholder="Cari judul atau nama" value="${esc(f.q)}" aria-label="Cari ide">
       <div class="seg" id="bk-kind">${[['tlcase', 'TL & studi kasus']].concat(BANK_KINDS.map((k) => [k[0], k[2]]), [['', 'Semua']]).map(([k, l]) => `<button data-k="${k}" class="${f.kind === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
       ${msTrigger({ id: 'bk-status', single: true, icon: 'status', on: !!f.status, title: 'Status ide', selected: f.status,
-        items: [{ value: 'selesai', label: 'Selesai' }, { value: '', label: 'Semua status' }].concat(BANK_STATUSES.map((s) => ({ value: s, label: s }))), onApply: (v) => { f.status = v; go('ideas'); } })}
+        items: [{ value: 'selesai', label: 'Selesai' }, { value: '', label: 'Semua status' }].concat(BANK_STATUSES.map((s) => ({ value: s, label: s })), [{ value: 'terbit', label: 'Sudah terbit' }]), onApply: (v) => { f.status = v; go('ideas'); } })}
       <button class="btn sm ${f.mine ? 'on' : ''}" id="bk-mine" aria-pressed="${f.mine}">Ide saya</button>
       ${f.ind ? `<button class="btn sm on" id="bk-indx" title="Hapus saring industri">${esc(f.ind)} ×</button>` : ''}
     </div>
