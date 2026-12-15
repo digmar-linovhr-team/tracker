@@ -1,5 +1,5 @@
 :root {
-  --pt-css: "2.51.5"; /* harus sama dengan CSS_VERSION di js/app.js */
+  --pt-css: "2.52.0"; /* harus sama dengan CSS_VERSION di js/app.js */
   color-scheme: light;
   --bg: #f5f7f9;
   --surface: #ffffff;
@@ -2043,7 +2043,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   .isrc-row > .btn, .isrc-row > .isrc-in { grid-column: 2; justify-self: start; }
 }
 
-/* v2.51.5 · teks ide tidak tenggelam */
+/* v2.52.0 · teks ide tidak tenggelam */
 textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-height: 1.45; }
 .idea-form textarea { line-height: 1.5; }
 .idea-verdict { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -2122,3 +2122,56 @@ textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-hei
 .bk-dab { width: 112px; height: 112px; border-radius: 50%; border: 8px solid currentColor; display: grid; place-items: center; filter: url(#ink-rough); }
 .bk-dab i { width: 80px; height: 76px; background: currentColor; -webkit-mask: url(img/dab-cat.png) center / contain no-repeat; mask: url(img/dab-cat.png) center / contain no-repeat; margin-top: 2px; }
 @media (max-width: 760px) { .bk-dab { width: 90px; height: 90px; border-width: 7px; } .bk-dab i { width: 64px; height: 60px; } }
+
+/* ---------- Semua Task: tampilan kartu ---------- */
+.tc-view { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px; margin-right: 8px; }
+.tc-view button { font: inherit; font-size: 13px; border: 0; background: none; padding: 5px 14px; border-radius: 999px; color: var(--text-2); cursor: pointer; }
+.tc-view button.on { background: var(--accent); color: var(--accent-ink, #fff); font-weight: 600; }
+.tc-wrap { overflow: visible !important; }
+.tc-all { border: 0; padding: 0 2px 4px; width: max-content; }
+.tc-grp { display: flex; align-items: center; gap: 8px; margin: 18px 2px 10px; font-size: 12.5px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .05em; }
+.tc-grp .n { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); }
+.tc-grp.bad .n { background: var(--bad-soft); color: var(--bad); }
+.tc-grp.warn .n { background: var(--warn-soft); color: var(--warn); }
+.tc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.tc { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px 12px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); overflow: hidden; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+.tc::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--pc); }
+.tc:hover { box-shadow: 0 8px 24px rgba(15,23,42,.09); transform: translateY(-1px); }
+.tc.picked { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.tc-h, .tc-f, .tc-b { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tc .sp { flex: 1; }
+.tc-h .pick { margin: 0 2px 0 0; }
+.tc-proj { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.tc-t { font-size: 15px; font-weight: 650; line-height: 1.35; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 40px; overflow-wrap: anywhere; }
+.tc-t.url a { color: var(--accent); }
+.tc-st { display: flex; flex-direction: column; gap: 6px; }
+.tc-st .l { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--text-2); }
+.tc-st .l b { color: var(--text); font-weight: 600; }
+.tc-steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.tc-steps i { height: 5px; border-radius: 9px; background: var(--surface-2); }
+.tc-steps i.d { background: var(--accent); }
+.tc-steps i.c { background: var(--warn); }
+.tc-f { padding-top: 10px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-2); }
+.tc-av { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #fff; }
+.tc-who { color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-dl { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.3; text-align: right; }
+.tc-dl b { font-size: 12.5px; color: var(--text); font-weight: 600; }
+.tc-dl small { font-size: 11.5px; }
+.tc-dl small b { font-size: 11.5px; }
+.tc-dl small.ok { color: var(--good); font-weight: 700; }
+.tc-b { font-size: 12.5px; color: var(--muted); margin-top: -2px; min-height: 28px; }
+.tc-act { display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+.tc:hover .tc-act, .tc:focus-within .tc-act { opacity: 1; }
+@media (hover: none) { .tc-act { opacity: 1; } }
+.tc-done > *:not(.bk-stamp) { opacity: .72; }
+/* cap di kartu: kucing sedih untuk terlambat, kaki kucing untuk selesai */
+.bk-stamp.tcs { top: 44px; right: 14px; transform: rotate(-12deg); gap: 2px; pointer-events: none; z-index: 1; }
+.bk-stamp.tcs.late { color: #d32222; }
+.tcs .bk-paw, .tcs .bk-dab { width: 64px; height: 64px; }
+.tcs .bk-dab { border-width: 5px; }
+.tcs .bk-dab.sad i { width: 50px; height: 42px; margin-top: 8px; -webkit-mask-image: url(img/sad-cat.png); mask-image: url(img/sad-cat.png); }
+.tcs b { font-size: 10px; letter-spacing: .14em; }
+.tc.has-st .tc-t, .tc.has-st .tc-st .l { padding-right: 76px; }
+.tc.has-st .tc-st .l > .tc-n { display: none; }
+@media (max-width: 760px) { .tc-grid { grid-template-columns: 1fr; } .tc-view { margin-right: 0; } }
+[data-theme="dark"] .bk-stamp.tcs.late { color: #f26d6d; }

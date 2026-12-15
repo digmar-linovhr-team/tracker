@@ -3,7 +3,7 @@
 const L = window.PTLogic;
 
 // Pengaman cache: bila CSS lama masih tersimpan (tidak cocok dengan versi kode ini), muat ulang CSS yang benar.
-const CSS_VERSION = '2.51.5';
+const CSS_VERSION = '2.52.0';
 (function ensureFreshCss() {
   const got = getComputedStyle(document.documentElement).getPropertyValue('--pt-css').trim().replace(/"/g, '');
   if (got === CSS_VERSION) return;
@@ -1492,13 +1492,60 @@ function viewTasks() {
         header: f.towners.length ? 'Project ' + scopeTxt(namesOf(users, f.towners).map(firstName), 3) : '',
         onApply: (v) => { f.tcodes = v; viewTasks(); } })}</div>
       <span class="spacer"></span>
+      <div class="tc-view" role="radiogroup" aria-label="Tampilan task">${[['card', 'Kartu'], ['table', 'Tabel']].map(([k, l]) => `<button type="button" role="radio" data-tview="${k}" class="${tView() === k ? 'on' : ''}" aria-checked="${tView() === k}">${l}</button>`).join('')}</div>
       <button class="btn primary" id="newtask">+ Task baru</button>
     </div>
-    <div class="card" style="overflow:auto" id="tt"></div>
+    <div class="${tView() === 'card' ? 'tc-wrap' : 'card'}" style="overflow:auto" id="tt"></div>
     <div id="bulkbar" class="bulkbar hidden" role="region" aria-label="Aksi untuk task terpilih"></div>`;
   $('#tq').oninput = (e) => { f.tq = e.target.value; renderTaskTable(); };
   $('#newtask').onclick = () => taskModal(null);
+  $$('[data-tview]').forEach((b) => b.onclick = () => { try { localStorage.setItem('pt.tview', b.dataset.tview); } catch (e) { /* abaikan */ } S.tview = b.dataset.tview; viewTasks(); });
   renderTaskTable();
+}
+
+/** Tampilan Semua Task: 'card' (bawaan) atau 'table'. */
+function tView() {
+  if (!S.tview) { let v = ''; try { v = localStorage.getItem('pt.tview') || ''; } catch (e) { /* abaikan */ } S.tview = v === 'table' ? 'table' : 'card'; }
+  return S.tview;
+}
+const TC_COLORS = ['#e11d48', '#0ea5e9', '#8b5cf6', '#f59e0b', '#10b981', '#1e40af', '#db2777', '#0d9488'];
+const tcColor = (n) => { let h = 0; String(n || '').split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return TC_COLORS[h % TC_COLORS.length]; };
+const TC_SAD = '<div class="bk-stamp tcs late" aria-hidden="true"><span class="bk-dab sad"><i></i></span><b>TERLAMBAT</b></div>';
+const TC_DONE = () => `<div class="bk-stamp tcs pub" aria-hidden="true">${typeof BANK_PAW === 'string' ? BANK_PAW : ''}<b>SELESAI</b></div>`;
+
+/** Kelompok kartu menurut deadline. */
+function tcGroups(list) {
+  const now = new Date(), wk = 7 * 864e5;
+  const g = { overdue: [], week: [], later: [], done: [] };
+  list.forEach((t) => {
+    if (L.isDone(t)) return g.done.push(t);
+    if (L.bucket(t, now) === 'overdue') return g.overdue.push(t);
+    const end = L.schedule(t).end;
+    (end && end - now <= wk ? g.week : g.later).push(t);
+  });
+  g.done.sort((a, b) => (L.evaluate(b).doneAt || 0) - (L.evaluate(a).doneAt || 0));
+  return [['overdue', 'Terlambat', 'bad'], ['week', 'Deadline 7 hari ke depan', 'warn'], ['later', 'Nanti & tanpa deadline', 'info'], ['done', 'Selesai', 'good']]
+    .filter(([k]) => g[k].length).map(([k, l, c]) => ({ k, l, c, list: g[k] }));
+}
+
+function taskCard(t, pick) {
+  const done = L.isDone(t), late = !done && L.bucket(t) === 'overdue', s = L.schedule(t), art = L.isArticle(t);
+  const st = art ? artStage(t) : 0, tmp = String(t.id).startsWith('tmp-');
+  const pc = done ? 'var(--good)' : { High: 'var(--bad)', Medium: 'var(--warn)', Low: 'var(--muted)' }[t.priority] || 'var(--border)';
+  const pname = t.code ? projectName(t.code) : (t.type === 'Request' ? 'Request' : '');
+  const stLine = art
+    ? `<div class="tc-st"><div class="l"><b>${st >= 9 ? 'Selesai' : `Tahap ${st} · ${esc(L.STAGES[st])}`}</b><span class="tc-n">${Math.min(st, 8)}/8</span></div><div class="tc-steps">${Array.from({ length: 8 }, (_, i) => `<i class="${st >= 9 || i < st - 1 ? 'd' : i === st - 1 ? 'c' : ''}"></i>`).join('')}</div></div>`
+    : `<div class="tc-st"><div class="l">${statusChip(t.status)}</div></div>`;
+  const when = done ? outcomeChip(t, true) || '<small class="ok">Selesai</small>' : `<small>${timing(t) || ''}</small>`;
+  return `<div class="tc ${done ? 'tc-done' : ''} ${late || done ? 'has-st' : ''} ${S.tsel.has(t.id) ? 'picked' : ''}" data-tid="${esc(t.id || '')}" style="--pc:${pc}">
+    ${late ? TC_SAD : done ? TC_DONE() : ''}
+    <div class="tc-h">${pick(t)}${t.code ? `<span class="chip code">${esc(t.code)}</span>` : ''}${pname ? `<span class="chip tc-proj" title="${esc(pname)}">${esc(pname)}</span>` : ''}<span class="sp"></span>${priorityChip(t.priority)}</div>
+    <div class="tc-t ${isUrl(t.task) ? 'url' : ''}" title="${esc(t.task)}">${t.repeat ? `<span class="t-rep-ic" title="${esc(repeatLabel(t.repeat, t.startDate))}">↻</span> ` : ''}${prettyTitle(t.task)}</div>
+    ${stLine}
+    <div class="tc-f"><span class="tc-av" style="background:${tcColor(t.ownerName)}">${initials(t.ownerName)}</span><span class="tc-who">${esc(t.ownerName)}${L.members(t).length ? `<span class="muted small" title="Anggota pendukung"> +${L.members(t).length}</span>` : ''}</span><span class="sp"></span>
+      <span class="tc-dl"><b>${done ? fmtS(L.evaluate(t).doneAt) : s.end ? fmtS(s.end) : esc(t.endRaw || 'Tanpa deadline')}</b>${when}</span></div>
+    <div class="tc-b">${cmChip(t)}${resCell(t).replace('<span class="muted">–</span>', '')}<span class="sp"></span>${tmp ? '<span class="muted small">Menyimpan…</span>' : `<span class="tc-act"><button class="ul-ib" data-edit="${esc(t.id)}" title="Edit task" aria-label="Edit task">${UL_ICON.edit}</button><button class="ul-ib ul-del" data-del="${esc(t.id)}" title="Hapus task" aria-label="Hapus task">${UL_ICON.trash}</button></span>`}</div>
+  </div>`;
 }
 
 function resCell(t) {
@@ -1565,7 +1612,10 @@ function renderTaskTable() {
   const pick = (t) => t.id && !String(t.id).startsWith('tmp-') ? `<input type="checkbox" class="pick" data-pick="${esc(t.id)}" ${S.tsel.has(t.id) ? 'checked' : ''} aria-label="Pilih task">` : '';
   const allOn = list.length && list.every((t) => !t.id || S.tsel.has(t.id));
   if (!list.length) { $('#tt').innerHTML = '<div class="empty"><b>Tidak ada task</b>Ubah filter atau buat task baru.</div>'; renderBulkBar(list); return; }
-  if (matchMedia('(max-width: 760px)').matches) {
+  if (tView() === 'card') {
+    $('#tt').innerHTML = `<label class="pick-all tc-all"><input type="checkbox" class="pick" data-pickall ${allOn ? 'checked' : ''}> Pilih semua (${list.length})</label>` +
+      tcGroups(list).map((g) => `<div class="tc-grp ${g.c}"><span>${g.l}</span><span class="n">${g.list.length}</span></div><div class="tc-grid">${g.list.map((t) => taskCard(t, pick)).join('')}</div>`).join('');
+  } else if (matchMedia('(max-width: 760px)').matches) {
     $('#tt').innerHTML = `<label class="pick-all"><input type="checkbox" class="pick" data-pickall ${allOn ? 'checked' : ''}> Pilih semua (${list.length})</label>` + list.map((t) => `<div class="task ${S.tsel.has(t.id) ? 'picked' : ''}" data-tid="${esc(t.id || '')}">
       ${pick(t)}
       <div>
@@ -1589,7 +1639,7 @@ function renderTaskTable() {
   bindBriefChips($('#tt'));
   $$('[data-pick]', $('#tt')).forEach((c) => c.onchange = () => {
     c.checked ? S.tsel.add(c.dataset.pick) : S.tsel.delete(c.dataset.pick);
-    const row = c.closest('tr, .task'); if (row) row.classList.toggle('picked', c.checked);
+    const row = c.closest('tr, .task, .tc'); if (row) row.classList.toggle('picked', c.checked);
     const all = $('[data-pickall]', $('#tt')); if (all) all.checked = list.every((t) => !t.id || S.tsel.has(t.id));
     renderBulkBar(list);
   });
