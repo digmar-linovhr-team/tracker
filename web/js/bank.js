@@ -34,7 +34,7 @@ function bankStamp(d) {
   const at = pub ? (t.doneAt ? new Date(t.doneAt) : null) : d.usedAt ? new Date(d.usedAt) : null;
   const when = at && !isNaN(at) ? at.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '') : '';
   const key = d.id + (pub ? ':pub' : ''), fresh = !BANK_STAMPED.has(key); BANK_STAMPED.add(key);   // animasi cap hanya sekali per sesi
-  return `<div class="bk-stamp ${pub ? 'pub' : ''} ${fresh ? 'in' : ''}" aria-hidden="true">${BANK_PAW}<b>${pub ? 'TERBIT' : 'DIPAKAI'}</b>${who || when ? `<small>${esc(firstNameOf(who) || who)}${who && when ? ' · ' : ''}${esc(when)}</small>` : ''}</div>`;
+  return `<div class="bk-stamp ${pub ? 'pub' : ''} ${fresh ? 'in' : ''}" aria-hidden="true">${pub ? '<span class="bk-dab"><i></i></span>' : BANK_PAW}<b>${pub ? 'TERBIT' : 'DIPAKAI'}</b>${who || when ? `<small>${esc(firstNameOf(who) || who)}${who && when ? ' · ' : ''}${esc(when)}</small>` : ''}</div>`;
 }
 const bankSiteChip = (d) => (d.kind === 'new' ? `<span class="chip">${(((d.idea || {}).form || {}).site === 'lawencon') ? 'lawencon.com' : 'linovhr.com'}</span>` : '');
 const bankAvailable = () => typeof aiEnabled === 'function' && aiEnabled();
