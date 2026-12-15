@@ -1,5 +1,5 @@
 :root {
-  --pt-css: "2.50.4"; /* harus sama dengan CSS_VERSION di js/app.js */
+  --pt-css: "2.51.0"; /* harus sama dengan CSS_VERSION di js/app.js */
   color-scheme: light;
   --bg: #f5f7f9;
   --surface: #ffffff;
@@ -2043,7 +2043,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   .isrc-row > .btn, .isrc-row > .isrc-in { grid-column: 2; justify-self: start; }
 }
 
-/* v2.50.4 · teks ide tidak tenggelam */
+/* v2.51.0 · teks ide tidak tenggelam */
 textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-height: 1.45; }
 .idea-form textarea { line-height: 1.5; }
 .idea-verdict { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -2099,6 +2099,18 @@ textarea[data-oneline] { min-height: 0; resize: none; overflow: hidden; line-hei
 .idea-site { font-size: 13px; margin: 0 0 10px; }
 .bk-tiles5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } @media (max-width: 1100px) { .bk-tiles5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (max-width: 760px) { .bk-tiles5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .modal-f:empty { display: none; }
-.bk-foot { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 18px; }
-.bk-foot .bk-sp { flex: 1; }
+.bk-mfoot { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 18px; }
+.bk-mfoot .bk-sp { flex: 1; }
 .idea-intro { font-size: 13px; line-height: 1.5; color: var(--text-2); background: var(--surface-2); border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; }
+
+/* v2.51 · cap "DIPAKAI" di Bank Ide (ala quest yang sudah diambil) */
+.bk-card { position: relative; }
+.bk-card.bk-used { overflow: hidden; }
+.bk-card.bk-used > *:not(.bk-stamp) { opacity: .62; }
+.bk-stamp { position: absolute; right: 22px; top: 50%; z-index: 2; pointer-events: none; transform: translateY(-50%) rotate(-11deg); border: 4px double #c2362b; color: #c2362b; border-radius: 10px; padding: 6px 18px 7px; text-align: center; opacity: .88; mix-blend-mode: multiply; filter: url(#ink-rough); }
+.bk-stamp b { display: block; font-size: 30px; font-weight: 900; line-height: 1; letter-spacing: .16em; }
+.bk-stamp small { display: block; font-size: 11.5px; font-weight: 700; line-height: 1.3; letter-spacing: .08em; margin-top: 3px; text-transform: uppercase; }
+[data-theme="dark"] .bk-stamp { color: #f0766b; border-color: #f0766b; mix-blend-mode: normal; opacity: .8; }
+@media (max-width: 760px) { .bk-stamp { right: 14px; padding: 5px 12px; } .bk-stamp b { font-size: 24px; } }
+@media (prefers-reduced-motion: no-preference) { .bk-stamp.in { animation: bk-stamp-in .35s cubic-bezier(.2, 1.6, .4, 1) both; } }
+@keyframes bk-stamp-in { from { transform: translateY(-50%) rotate(-11deg) scale(1.6); opacity: 0; } to { transform: translateY(-50%) rotate(-11deg) scale(1); opacity: .88; } }

@@ -17,6 +17,16 @@ const bankKindName = (k) => (BANK_KINDS.find((x) => x[0] === k) || [k, k, k])[2]
 const bankOutOf = (k) => (BANK_KINDS.find((x) => x[0] === k) || [k, ''])[1];
 /** Jenis output task dari sebuah ide (Artikel baru untuk lawencon.com = Artikel Lawencon). */
 const bankOutOfItem = (d) => (d.kind === 'new' ? ((((d.idea || {}).form || {}).site === 'lawencon') ? 'Artikel Lawencon' : 'Artikel biasa') : bankOutOf(d.kind));
+const BANK_STAMPED = new Set();
+/** Cap "DIPAKAI" ala quest yang sudah diambil: siapa yang mengerjakan task-nya dan kapan ide dipakai. */
+function bankStamp(d) {
+  const t = d.taskId && typeof dpTaskOf === 'function' ? dpTaskOf(d.taskId) : null;
+  const who = t && t.owner ? personName(t.owner) : (d.authorName || personName(d.author) || '');
+  const at = d.usedAt ? new Date(d.usedAt) : null;
+  const when = at && !isNaN(at) ? at.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '') : '';
+  const fresh = !BANK_STAMPED.has(d.id); BANK_STAMPED.add(d.id);   // animasi cap hanya sekali per sesi
+  return `<div class="bk-stamp ${fresh ? 'in' : ''}" aria-hidden="true"><b>DIPAKAI</b>${who || when ? `<small>${esc(firstNameOf(who) || who)}${who && when ? ' · ' : ''}${esc(when)}</small>` : ''}</div>`;
+}
 const bankSiteChip = (d) => (d.kind === 'new' ? `<span class="chip">${(((d.idea || {}).form || {}).site === 'lawencon') ? 'lawencon.com' : 'linovhr.com'}</span>` : '');
 const bankAvailable = () => typeof aiEnabled === 'function' && aiEnabled();
 
@@ -79,7 +89,8 @@ function viewIdeas() {
   const covered = cov.filter((c) => c.ok).length;
   const card = (d) => {
     const rv = bankLastRv(d), nRev = ((d.idea || {}).reviews || []).length, title = bankTitleOf(d);
-    return `<div class="bk-card" data-id="${esc(d.id)}" tabindex="0" role="button" aria-label="Buka ide ${esc(title || 'tanpa judul')}">
+    const used = d.status === 'Dipakai';
+    return `<div class="bk-card ${used ? 'bk-used' : ''}" data-id="${esc(d.id)}" tabindex="0" role="button" aria-label="Buka ide ${esc(title || 'tanpa judul')}${used ? ', sudah dipakai' : ''}">${used ? bankStamp(d) : ''}
       <div class="bk-top"><span class="chip ${d.kind === 'tl' ? 'info' : d.kind === 'case' ? 'warn' : d.kind === 'new' ? 'good' : ''}">${esc(bankKindName(d.kind))}</span>${bankSiteChip(d)}${d.industry ? `<span class="chip">${esc(d.industry)}</span>` : ''}${d.fromTask ? '<span class="chip">Ditulis di task</span>' : ''}<span style="flex:1"></span><span class="chip ${BANK_CHIP[d.status] || ''}">${esc(d.status)}</span></div>
       <b class="bk-title">${title ? esc(title) : '<span class="muted">(belum ada judul)</span>'}</b>
       ${rv && rv.summary ? `<p class="bk-sum">${esc(rv.summary)}</p>` : ''}
@@ -195,7 +206,7 @@ function bankOpen(id) {
             <label class="field" style="margin:0"><span>Catatan untuk ${esc(firstNameOf(d.authorName) || 'penulis')} <small class="muted">(wajib kalau minta revisi atau tolak)</small></span><textarea id="bk-dnote" data-nogrow rows="7" maxlength="4000" placeholder="Contoh: sudutnya oke, tapi sumber datanya belum ada.">${esc((S.bkNote || {})[id] || '')}</textarea><small class="muted bk-dcount"></small></label>
             <div class="idea-act">${d.status !== 'Ditolak' ? '<button class="btn" data-bk="reject">Tolak</button>' : ''}${d.status !== 'Revisi' ? '<button class="btn" data-bk="revise">Minta revisi</button>' : ''}${d.status !== 'Disetujui' ? '<button class="btn ok" data-bk="approve">Setujui</button>' : ''}
             ${d.status === 'Disetujui' ? '<button class="btn primary" data-bk="use">Jadikan task</button>' : ''}</div></div>` : '';
-        return `${decide}<div class="idea-act bk-foot">${btn.join('')}</div>`;
+        return `${decide}<div class="idea-act bk-mfoot">${btn.join('')}</div>`;
       }
     };
     const dec = d.decision && d.decision.note ? `<div class="bk-note ${d.status === 'Ditolak' ? 'bad' : d.status === 'Revisi' ? 'warn' : 'good'}"><b>${esc(d.decision.status)} · ${esc(d.decision.byName || d.decision.by)}</b> <span class="muted small">${esc(cmWhen(d.decision.at))}</span><br>${esc(d.decision.note)}</div>` : '';
