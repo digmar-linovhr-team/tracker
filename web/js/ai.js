@@ -104,7 +104,9 @@ function aiCard(t, stage) {
       ${admin && !rv.allowRecheck ? `<button class="btn ghost" data-aiallow="${stage}">Izinkan cek ulang</button>` : ''}
       ${rv.allowRecheck ? '<span class="muted small">Admin mengizinkan cek ulang.</span>' : ''}
     </div>
-    ${stage === 'brief' && n ? `<div class="ai-note">Brief bisa diajukan setelah <b>semua</b> saran beres: diperbaiki (lalu klik "Cek perbaikan") atau ditandai tidak relevan dengan alasan. Sekarang ${rv.fixed || 0} dari ${n}.</div>`
+    ${stage === 'brief' && n ? `<div class="ai-note">${rv.pass
+        ? ((rv.suggestions || []).some((s) => s.prio === 'wajib' && s.status !== 'ok' && s.status !== 'na') ? 'Skor sudah lulus. Bereskan dulu saran <b>wajib</b>, saran lain boleh dilewati.' : 'Skor sudah lulus. Brief bisa langsung diajukan, saran yang tersisa boleh dilewati.')
+        : `Skor belum lulus, jadi brief bisa diajukan setelah <b>semua</b> saran beres: diperbaiki (lalu klik "Cek perbaikan") atau ditandai tidak relevan dengan alasan. Sekarang ${rv.fixed || 0} dari ${n}.`}</div>`
       : !rv.pass && n ? `<div class="ai-note">Bisa diajukan bila skor ≥ ${rv.passMark}, atau ≥ 80% saran ${(rv.suggestions || []).some((s) => s.prio) ? '<b>wajib & sebaiknya</b> ' : ''}sudah diperbaiki / ditandai tidak relevan (sekarang ${Math.round(aiProgress(rv) * 100)}%).</div>` : ''}
   </div>`;
 }

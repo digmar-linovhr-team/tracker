@@ -70,11 +70,11 @@ service cloud.firestore {
       return x.t is timestamp && x.t > request.time - duration.value(15, 'm') && x.t < request.time + duration.value(15, 'm')
         && (old().get('type', '') != 'Artikel' || (x.get('s', 0) == d().stage && !unchanged('stage')));
     }
-    // Syarat cek AI saat mengajukan (brief 2→3, artikel 4→5, cek ulang 7→8), kecuali admin mematikannya di Pengaturan.
+    // Syarat cek AI saat mengajukan (brief 2→3: lulus skor atau semua saran beres; saran wajib dicek di aplikasi, artikel 4→5, cek ulang 7→8), kecuali admin mematikannya di Pengaturan.
     function aiGateOff() { return exists(/databases/$(database)/documents/settings/ai) && get(/databases/$(database)/documents/settings/ai).data.get('gate', true) == false; }
     function aiDone(r, strict) {
       return r != null && r.get('score', null) != null
-        && (strict ? r.get('fixed', 0) >= r.get('suggestions', []).size()
+        && (strict ? (r.get('pass', false) == true || r.get('fixed', 0) >= r.get('suggestions', []).size())
                    : (r.get('pass', false) == true || r.get('fixed', 0) * 5 >= r.get('suggestions', []).size() * 4));
     }
     function aiGateOk() { return unchanged('stage') || old().get('type', '') != 'Artikel' || aiGateStep(old().get('stage', 0), d().get('stage', 0)); }

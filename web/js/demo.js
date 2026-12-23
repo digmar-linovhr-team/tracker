@@ -740,8 +740,13 @@ function syncProj(s, codes) {
 function aiBriefGateMsg(t) {
   const rv = t && t.aiBrief;
   if (!rv || rv.score === undefined) return 'Brief wajib diperiksa AI dulu: buka task → Penilaian Claude → "Cek dengan AI".';
-  const sug = rv.suggestions || [], open = sug.filter((x) => x.status !== 'ok' && x.status !== 'na').length;
-  return open ? `Masih ada ${open} dari ${sug.length} saran AI yang belum beres. Perbaiki brief lalu klik "Cek perbaikan", atau tandai "Tidak relevan" dengan alasan.` : '';
+  const sug = rv.suggestions || [], openOf = (x) => x.status !== 'ok' && x.status !== 'na';
+  if (rv.pass) {   // skor lulus: cukup saran wajib yang beres, saran lain boleh ditinggal
+    const w = sug.filter((x) => x.prio === 'wajib' && openOf(x)).length;
+    return w ? `Skor sudah lulus, tapi masih ada ${w} saran wajib yang belum beres. Perbaiki lalu klik "Cek perbaikan", atau tandai "Tidak relevan" dengan alasan.` : '';
+  }
+  const open = sug.filter(openOf).length;
+  return open ? `Skor ${rv.score} belum mencapai ${rv.passMark}, jadi semua saran perlu beres dulu. Masih ada ${open} dari ${sug.length} saran. Perbaiki brief lalu klik "Cek perbaikan", atau tandai "Tidak relevan" dengan alasan.` : '';
 }
 function handle(action, b, session) {
   const s = state();
