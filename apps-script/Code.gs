@@ -176,7 +176,7 @@ function menuResetPassword() {
 // ===================== HTTP =====================
 function doGet() {
   resetMemo_();
-  return json_({ ok: true, app: 'project-tracker', version: 50 });
+  return json_({ ok: true, app: 'project-tracker', version: 51 });
 }
 
 function doPost(e) {
@@ -4364,7 +4364,12 @@ function aiParseHtml_(html, preferArticle) {
   var head = (/<head[\s\S]*?<\/head>/i.exec(html) || [''])[0];
   var meta = function (name) { var m = new RegExp('<meta[^>]+(?:name|property)=["\']' + name + '["\'][^>]*>', 'i').exec(head); if (!m) return ''; var c = /content\s*=\s*(["\'])([\s\S]*?)\1/i.exec(m[0]); return c ? aiDecode_(c[2]).replace(/\s+/g, ' ').trim() : ''; };
   var body = (/<body[\s\S]*<\/body>/i.exec(html) || [html])[0], fullBody = body;
-  if (preferArticle) { var art = /<article[\s\S]*?<\/article>/i.exec(body) || /<main[\s\S]*?<\/main>/i.exec(body); if (art) body = art[0]; }
+  // Isi utama = <article> dengan teks terbanyak. Halaman success-story punya beberapa <article> (kartu Tantangan/Solusi di atas isi lengkap).
+  if (preferArticle) {
+    var arts = body.match(/<article[\s\S]*?<\/article>/gi) || [], wc = function (x) { return aiStrip_(x).split(/\s+/).filter(Boolean).length; };
+    var art = arts.sort(function (a, b) { return wc(b) - wc(a); })[0] || (/<main[\s\S]*?<\/main>/i.exec(body) || [])[0];
+    if (art) body = art;
+  }
   // Export HTML Google Docs: paragraf ber-style "Title" keluar sebagai <p class="... title">, bukan <h1>.
   // Di WordPress judul itu menjadi H1, jadi diperlakukan sebagai H1.
   if (!preferArticle) body = body.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, function (x, attrs, inner) {

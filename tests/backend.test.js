@@ -1309,6 +1309,16 @@ it('Cek live: H1 di header tema (di luar <article>) tetap terbaca', () => {
   assert.deepStrictEqual(JSON.parse(JSON.stringify(m.h2)), ['Apa Itu Talent Management?']);
 });
 
+it('Cek live: halaman dengan beberapa <article> memakai yang isinya terbanyak (success story)', () => {
+  const long = Array.from({ length: 200 }, (_, i) => 'kata' + i).join(' ');
+  const html = '<html><head><title>T</title></head><body><main><h1>Lawencon Pangkas Rekap Absensi</h1><h3>Tantangan</h3><article><p>Ringkasan tantangan singkat.</p></article>' +
+    '<h3>Solusi LinovHR</h3><article><p>Ringkasan solusi singkat.</p></article><h2>Cerita Sukses Lengkap</h2><article><h2>Mengenal Lawencon</h2><p>' + long + '</p></article></main></body></html>';
+  const m = sandbox.aiParseHtml_(html, true);
+  assert.ok(m.words >= 200, 'kata terbaca ' + m.words);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(m.h1)), ['Lawencon Pangkas Rekap Absensi']);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(m.h2)), ['Mengenal Lawencon']);
+});
+
 it('Pengecekan heading toleran: ≥ 90% mirip dianggap sesuai', () => {
   const m = { h1: ['Talent Management: Pengertian, Pilar, Proses, dan Strategi'], h2: ['Apa Itu Talent Management?'], h3: [], text: '' };
   assert.ok(sandbox.aiEvalCheck_({ type: 'contains', field: 'h1', value: 'Talent Management: Pengertian, Pilar, Proses, dan Strateginya' }, m));
